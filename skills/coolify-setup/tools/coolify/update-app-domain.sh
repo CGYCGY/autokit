@@ -18,7 +18,7 @@ response=$(curl -sf \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
   -X PATCH "${API}/applications/${APP_UUID}" \
-  -d "{\"fqdn\": \"${FQDN}\"}")
+  -d "{\"domains\": \"${FQDN}\"}")
 
 if echo "$response" | jq -e '.uuid' > /dev/null 2>&1; then
   echo "Domain set: ${FQDN}"
