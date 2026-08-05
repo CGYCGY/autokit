@@ -38,7 +38,8 @@
 
 - [ ] First sentence describes what the skill does (action verb)
 - [ ] Second part describes when to use it with trigger terms
-- [ ] Under 1024 characters total
+- [ ] No execution tactics, warnings, or how-to (trigger-matching only — tactics live in the body)
+- [ ] 1-3 sentences; under 1024 characters total
 - [ ] Includes relevant trigger phrases: "Use when user asks to..."
 - [ ] Specific, not generic ("Runs Go tests with coverage" not "Tests code")
 - [ ] Does not simply repeat the skill name

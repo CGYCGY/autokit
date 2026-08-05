@@ -42,7 +42,8 @@ USER_INPUT: $ARGUMENTS
 
 - Format: `<what it does>. <when to use it>.`
 - Include trigger terms users would say to invoke it
-- Max 1024 characters
+- Description loads into EVERY session's skill listing; the body loads only on invocation. Trigger-matching only — no execution tactics, warnings, or how-to (those go in the body).
+- Target 1-3 sentences; 1024 characters is a hard cap, not a budget
 - Be specific, not generic
 
 ### Section Weighing
@@ -98,6 +99,7 @@ Create only when needed. Do not create empty directories or directories with few
 ### Anti-patterns
 
 - Do not generate activation/trigger sections in the body (frontmatter handles this)
+- Do not put execution tactics in the description (it costs every session; the body is free until invoked)
 - Do not include explanatory text meant for human readers (optimize for agent execution)
 - Do not duplicate what the description already says
 - Do not create empty supporting directories

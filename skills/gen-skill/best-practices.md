@@ -43,9 +43,12 @@ See `reference.md` for full field details, types, and defaults.
 ```
 
 ### Rules
+- Description loads into every session's skill listing whether or not the skill is invoked; the body loads only on invocation. So: trigger-matching only — what + when. Execution tactics, constraints, warnings → body.
+  - ❌ `...Use when asked to "generate an image". For several images, run one generate per image as run_in_background Bash calls (NOT foreground — the harness serializes those).`
+  - ✅ `...Use when asked to "generate an image", "create an image", "edit this image".` — the fan-out tactic lives in the body
 - First sentence: what the skill does (action-oriented)
 - Second part: when to use it, including natural trigger phrases
-- Maximum 1024 characters
+- Target 1-3 sentences; 1024 characters is a hard cap, not a budget
 - Be specific: "Runs Go unit tests with coverage" not "Tests code"
 - Include trigger terms users would say: "Use when user asks to 'run tests', 'check coverage'"
 - Do not repeat the skill name in the description
@@ -211,6 +214,7 @@ Create only when content justifies a separate file:
 - **Mixing agent instructions with human docs**: Agent needs rules and procedures, not explanations of why.
 - **Over-specifying allowed-tools**: Restricting tools too tightly causes skill failures. Only restrict when security matters.
 - **Putting trigger terms in the body**: The `description` field handles activation. Body instructions are for execution.
+- **Putting execution tactics in the description**: The description costs every session's context; the body costs nothing until invoked. By the time a tactic is needed, the body is loaded.
 - **Creating skills that duplicate built-in commands**: Check if Claude Code already handles it natively.
 - **Using `agent: Plan` when skill writes files**: Plan agent is read-only. Use `general-purpose` or omit.
 - **Re-declaring tool invocations in Cookbook or Workflow bodies**: A tool's call signature lives in the Tools section, once. Routes and phases reference tools by name only — they do not restate the command, args, or arg parsing.
