@@ -207,6 +207,28 @@ Create only when content justifies a separate file:
 - Keep references one level deep (no `workflows/sub/deep/file.md`)
 - File names should be descriptive: `detect-environment.md`, not `step1.md`
 
+## Config & Gitignore
+
+### Config Files
+- Committed config in a skill dir must be `<name>.example`: `.env.example`, `.env.staging.example`, `config.json.example`, `styles.yaml.example`
+- Never commit the real file. Every shipped `*.example` implies one ignore line for its real name in `.gitignore`
+- Skill body (Instructions or first Workflow phase) must say: if the real file is missing, copy from `.example` and ask the user to fill it — first run on a fresh clone/sync self-heals
+
+### .gitignore Generation
+- Generate `.claude/skills/<name>/.gitignore` ONLY when the skill has `tools/` or config files. Prose-only skills: none.
+- Per-skill, not a parent-level entry — it travels with the skill on distribution/sync
+- Assemble by artifact class present — do not paste one boilerplate block:
+
+| Class | When | Lines |
+|---|---|---|
+| Runtime artifacts | skill has `tools/` | `logs/`, `*.log`, `state/` |
+| Real config | skill ships `*.example` | real name per example (`.env`, `.env.*`, `config.json`), then `!*.example` LAST |
+| Deps/build (bun/ts) | ts tools | `node_modules/`, `dist/` |
+| Deps/build (python) | py tools | `__pycache__/`, `.venv/` |
+
+- `!*.example` must come AFTER the config ignores — `.env.*` swallows `.env.staging.example` without it; one trailing negation un-ignores every example variant
+- Commit `package.json` + `bun.lock` in `tools/` (reproducible deps) — do not ignore them
+
 ## Anti-patterns (Non-obvious Only)
 
 - **Embedding full procedures in SKILL.md**: Leads to context bloat. Reference supporting files instead.

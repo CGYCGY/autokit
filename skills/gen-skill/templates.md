@@ -56,7 +56,7 @@ CONFIG_FILE: path/to/config
 
 ## Toolkit Skill (Tools Only — No Workflow/Cookbook)
 
-Use when the skill is a thin router over executable scripts, with no per-tool branching logic in prose.
+Use when the skill is a thin router over executable scripts, with no per-tool branching logic in prose. Include a `.gitignore` (see Skill Gitignore template below).
 
 ```markdown
 ---
@@ -108,7 +108,7 @@ USER_INPUT: $ARGUMENTS
 
 ## Hybrid Skill (Tools + Workflow)
 
-Use when tools are invoked from sequential phases.
+Use when tools are invoked from sequential phases. Include a `.gitignore` (see Skill Gitignore template below).
 
 ```markdown
 ---
@@ -156,6 +156,29 @@ One-liner.
 ## Report
 
 - Show which phase reached, which tools fired, and final status
+```
+
+## Skill Gitignore (skills with tools/ or config only)
+
+Place at `.claude/skills/<name>/.gitignore`. Keep only the classes that apply (rules in `best-practices.md`):
+
+```gitignore
+# runtime artifacts (tools/ present)
+logs/
+*.log
+state/
+# real config — one line per shipped *.example
+.env
+.env.*
+config.json
+# negation LAST: un-ignores every *.example variant
+!*.example
+# bun/ts tools
+node_modules/
+dist/
+# python tools
+__pycache__/
+.venv/
 ```
 
 ## Full Skill (Flags + Supporting Files)

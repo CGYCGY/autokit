@@ -126,6 +126,12 @@
 - [ ] File references are one level deep (no nested subdirectories)
 - [ ] File names are descriptive (`detect-environment.md`, not `step1.md`)
 
+### Config & Gitignore
+- [ ] `.gitignore` present iff skill has `tools/` or config files
+- [ ] All committed config is `*.example`; each real name has an ignore line in `.gitignore`
+- [ ] `!*.example` negation comes after the config ignore patterns
+- [ ] No runtime dirs scaffolded (`logs/`, `state/`, `dist/`)
+
 ## Size & Progressive Loading Validation
 
 - [ ] SKILL.md targets 80-120 lines (hard max 500)
@@ -156,6 +162,7 @@ Stop and fix if any of these are true:
 - Tabs used anywhere in YAML frontmatter
 - Supporting files referenced but not created
 - Empty directories exist in the skill folder
+- Real config file (`.env`, `config.json`) committed instead of its `*.example` form
 - `agent: Plan` used but skill writes files
 - All supporting files dumped into a single directory type (should match content type)
 - SKILL.md has inlined code blocks, tables, or interfaces > 5 lines (move to supporting files)

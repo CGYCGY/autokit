@@ -96,6 +96,12 @@ Match directory type to content type — do not dump everything into one folder:
 
 Create only when needed. Do not create empty directories or directories with fewer than 3 files (inline instead).
 
+### Config & Gitignore
+
+- Committed config in a skill dir must be `<name>.example` (`.env.example`, `.env.staging.example`, `config.json.example`). Never commit the real file — the skill body tells the agent to copy from `.example` when the real file is missing.
+- Generate `.claude/skills/<name>/.gitignore` ONLY when the skill has `tools/` or config files — assemble patterns per `best-practices.md`. Prose-only skills get none.
+- Runtime dirs (`logs/`, `state/`, `dist/`) appear at runtime and are gitignored — never scaffold them at generation time.
+
 ### Anti-patterns
 
 - Do not generate activation/trigger sections in the body (frontmatter handles this)
@@ -103,6 +109,7 @@ Create only when needed. Do not create empty directories or directories with few
 - Do not include explanatory text meant for human readers (optimize for agent execution)
 - Do not duplicate what the description already says
 - Do not create empty supporting directories
+- Do not commit real config files — ship `*.example` only; each real name gets an ignore line in `.gitignore`
 - Do not dump all supporting files into one directory type (match dir to content type)
 - Do not re-declare a tool's invocation inside Cookbook routes or Workflow phases — define it once in the Tools section and reference by name
 
@@ -153,7 +160,8 @@ Based on the user's idea, determine which sections to include:
 2. Write Purpose section (one-liner)
 3. Write included sections — inline only rules and summaries, use `**Read:** \`path/to/file\`` for reference content
 4. Create supporting files grouped by type (reference/, workflows/, templates/, etc.)
-5. Apply output mode (`--file`, `--simple`, or `--output`)
+5. Generate `.gitignore` when the skill has `tools/` or config files (patterns from `best-practices.md`)
+6. Apply output mode (`--file`, `--simple`, or `--output`)
 
 ### Phase 5: Validate
 
