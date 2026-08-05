@@ -34,7 +34,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
-load_dotenv(Path.cwd() / ".env")
+# Skill-local config (scripts/ sits inside the skill dir); shell env still wins.
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 VALID_QUALITY = ["auto", "low", "medium", "high"]
