@@ -7,6 +7,6 @@
 5. Surface Questionables - If `QUESTIONABLE` is true, populate the conditional Questionables section with open decisions/assumptions/risks; otherwise omit the section
 6. Generate Filename - Create a descriptive kebab-case filename based on the plan's main topic
 7. Save - Write the plan to `PLAN_FILE` (image slots still as commented placeholders — the plan must exist on disk, and its name fixes `IMAGES_OUTPUT_DIR`, before images can be generated)
-8. Generate Images - Run the Create sub-workflow in `workflows/image-generation.md` to fill the `{{...IMAGE` slots in the saved file. The backend comes from the skill's `.env` (`IMAGE_BACKEND`); with pi-image, keep all slots on one warm spoke (up → send per slot → down) rather than booting per image.
+8. Generate Images - Run the Create sub-workflow in `workflows/image-generation.md` to fill the `{{...IMAGE` slots in the saved file. The backend comes from the skill's `.env` (`IMAGE_BACKEND`); with gen-image, all slots go into ONE batched render call (~1–2 min total, 10-min Bash timeout).
 9. Report - Provide a summary of the plan's key components and the images generated
 10. Open in Browser - Open `PLAN_FILE` with the `BROWSER` command resolved per the Variables section
