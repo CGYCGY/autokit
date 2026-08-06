@@ -9,7 +9,7 @@ Fill or update the embedded images in an existing plan `.html` file. Pick the su
 
 ## Config
 
-Resolve `SKILL_DIR` to this skill's base directory (the directory containing `SKILL.md`, given when the skill is invoked), then source the config:
+`SKILL_DIR` is defined in SKILL.md's Variables. Source the config:
 
 ```bash
 source "$SKILL_DIR/.env"
@@ -17,7 +17,7 @@ source "$SKILL_DIR/.env"
 
 - No `.env` or no `IMAGE_BACKEND` → STOP. Tell the user to copy `$SKILL_DIR/.env.example` to `$SKILL_DIR/.env` and fill it in. Do not guess a backend.
 - `IMAGE_BACKEND=gen-image` → use the render CLI below. If `bun` is missing or the CLI errors with `config_error` → STOP and report; NEVER fall back to the API backend (it bills credits).
-- `IMAGE_BACKEND=openai-api` → use the bundled API scripts below. If `OPENAI_API_KEY` is unset → STOP and report. Never touch gen-image.
+- `IMAGE_BACKEND=openai-api` → use the `generate-image` / `edit-image` tools (declared in SKILL.md's Tools section). If `OPENAI_API_KEY` is unset → STOP and report. Never touch gen-image.
 
 Shared rules for every image prompt:
 - write full descriptions — subject, composition, lighting, palette, mood; the prompt is rendered verbatim
@@ -48,9 +48,7 @@ Rules (full detail lives in the gen-image skill's `reference/` docs — trust th
 
 ## Backend: openai-api
 
-Bundled scripts in `$SKILL_DIR/scripts/` (API-credit billed; they read `OPENAI_API_KEY` from `$SKILL_DIR/.env` themselves). One call per image; do not run them relative to the project cwd:
-- Create: `uv run "$SKILL_DIR/scripts/generate_gpt_image.py" "<prompt>" <output.png> --size 1536x1024 --quality high`
-- Edit: `uv run "$SKILL_DIR/scripts/edit_gpt_image.py" "<instruction>" <output.png> <input.png> --size 1536x1024 --quality high`
+The `generate-image` (Create) and `edit-image` (Edit) tools from SKILL.md's Tools section. One call per image; always use the absolute skill-dir path from the tool's `Run:` line, never a path relative to the project cwd.
 
 ## Create
 

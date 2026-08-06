@@ -9,9 +9,10 @@ Collect the human verdict for a published plan and drive the round loop until ap
    - `needs-work` → step 5. `approve` → step 6.
 5. Revision Round:
    - Treat `notes` + each `questionables` answer as the revision input; apply per `workflows/update-plan.md` conventions: surgical edits to affected sections, append metadata (`modified`, agent, session), append an Amendments entry citing the round and what the reviewer asked
-   - Resolve answered questionables: record the human's decision in the plan (the Questionables entry and/or the affected section); drop questions that are now settled
+   - If the revision changes the plan's approach materially (new phases, changed invariants, redrawn scope fence — not wording tweaks), re-run `workflows/perspective-panel.md` against the revised draft before republishing; merge per its rules
+   - Resolve answered questionables: record the human's decision in the plan and drop questions that are now settled. An answer that accepts a gap moves it to Known Deferrals (ticket id, or "pending" explicitly accepted in the answer); one that imposes a constraint becomes an Invariant with an enforcing check.
    - Delta-render images - regenerate or edit ONLY images whose section's meaning changed, in ONE batched spec per `workflows/image-generation.md`. Unchanged images keep their files — a re-render of the same prompt drifts visually and wastes quota.
-   - Republish the SAME key (re-stage scratch dir as in `workflows/create-plan.md` step 10) — republishing bumps the round and unlocks the page; never mint a new key for a revision
+   - Republish the SAME key (re-stage scratch dir as in `workflows/create-plan.md` step 12) — republishing bumps the round and unlocks the page; never mint a new key for a revision
    - Report the review URL for the next round
 6. Approval:
    - Append an approval entry to Amendments (round number, ISO timestamp) and append metadata (`modified`, agent, session)
