@@ -1,11 +1,13 @@
 # Image Generation
 
-Fill or update the embedded images in an existing plan `.html` file. Pick the sub-workflow based on the incoming `USER_PROMPT`:
+Fill or update the images of a projected review page (`REVIEW_DIR/index.html`). Pick the sub-workflow based on the incoming `USER_PROMPT`:
 
 | Sub-workflow | When to call it |
 | --- | --- |
-| Create | The prompt asks to generate, fill, or add the plan's images from scratch (empty `{{...IMAGE` slots) |
-| Update | The prompt asks to change, refine, regenerate, or replace images that already exist in the plan |
+| Create | The prompt asks to generate, fill, or add the page's images from scratch (empty image slots) |
+| Update | The prompt asks to change, refine, regenerate, or replace images that already exist on the page |
+
+Images are human-only: they exist to replace paragraphs on the review page. They live in `IMAGES_OUTPUT_DIR` (`REVIEW_DIR/images/`), are referenced only by `REVIEW_DIR/index.html`, and are never read by a build agent. Never illustrate `plan.md` or `DOCS_DIR` — if the plan needs structure, it uses a mermaid block or a table.
 
 ## Config
 
@@ -22,8 +24,9 @@ source "$SKILL_DIR/.env"
 Shared rules for every image prompt:
 - write full descriptions — subject, composition, lighting, palette, mood; the prompt is rendered verbatim
 - wide landscape composition (`"size": "1536x1024"`, `"quality": "high"`)
+- CONTRACT ALTITUDE, same rule as the page it sits on: illustrate behavior at the system boundary, a cost, a risk, or the shape of a decision — never internal mechanism. Depict no class, method, column, cache key, or lock. The audience is the human reviewer deciding, not the agent building.
 - convey the one or two core ideas of that section for a professional software engineer
-- match the plan's synced visual identity (professional, focused, minimal)
+- match the review page's palette and visual identity (professional, focused, minimal)
 - keep total words shown in the image under 10
 - save images to `IMAGES_OUTPUT_DIR` (parent dirs are created for you)
 
@@ -52,16 +55,16 @@ The `generate-image` (Create) and `edit-image` (Edit) tools from SKILL.md's Tool
 
 ## Create
 
-1. Find slots - Grep the plan for `{{...IMAGE` placeholders (hero + per-phase). Each comment names the intended subject.
-2. Write prompts - For each slot, write a prompt following the shared rules above.
+1. Find slots - List every `<img>` in `REVIEW_DIR/index.html` whose `images/...` src has no file under `IMAGES_OUTPUT_DIR` yet — the projection writes concrete srcs for files that don't exist; a missing file IS an unfilled slot. The projection decides the count, not the spec: one image per page section that an image can carry instead of a paragraph, typically ~5–7 for the whole page. There is no one-image-per-plan-section rule.
+2. Write prompts - For each slot, write a prompt following the shared rules above, sourced from that section's text on the page (which is already at contract altitude) — not from `plan.md`.
 3. Render - gen-image: compose ONE spec with every slot as an image entry (`out_path` = abs `IMAGES_OUTPUT_DIR/<file>.png`), run the CLI with `--stdin` and a 10-min timeout, then handle failures per the exit-code rules. openai-api: run the Create script per slot.
-4. Embed - Replace each `<!-- {{...IMAGE: ...}} -->` placeholder with `<img src="<plan-name>/<file>.<ext>" alt="...">`, using each result's RETURNED `out_path` filename, keeping the existing `<figure>`/`<figcaption>`.
+4. Embed - Confirm each `<img>` in `REVIEW_DIR/index.html` matches its result's RETURNED `out_path` filename (`requested_path` present means the extension was rewritten — update the src), keeping the existing `<figure>`/`<figcaption>`. The src stays relative (`images/<file>.<ext>`) — publishing stages `images/` next to `index.html`, so any absolute or `../` path breaks on the published page.
 5. Report - List the images generated (returned path + bytes), the slots filled, and any warnings.
 
 ## Update
 
-1. Identify targets - From the `USER_PROMPT`, determine which embedded `<img>` images to change; resolve each to its absolute file path.
+1. Identify targets - From the `USER_PROMPT` (or from the caller's delta list — only images whose section's meaning changed), determine which `<img>` images to change; resolve each to its absolute file path under `IMAGES_OUTPUT_DIR`.
 2. Write instruction - Write an edit instruction describing the change, following the shared rules above.
 3. Edit - gen-image: compose ONE spec of `op:"edit"` entries (abs `input_path` + instruction + abs `out_path`) and run the CLI as in Create. openai-api: run the Edit script per image. Overwrite the existing file (or write a `-v2` sibling if keeping the original).
-4. Verify embed - Confirm each `<img>` points at the RETURNED `out_path` (extension may have been rewritten); update `src`/`alt`/`<figcaption>` if the change warrants it.
+4. Verify embed - Confirm each `<img>` in `REVIEW_DIR/index.html` points at the RETURNED `out_path` filename via a relative `images/...` src (the extension may have been rewritten); update `src`/`alt`/`<figcaption>` if the change warrants it.
 5. Report - List the images updated and what changed.

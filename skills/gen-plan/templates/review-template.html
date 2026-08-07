@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PLAN_TITLE}} — review</title>
+<!-- This page is the ONLY channel to the human reviewer, and it is always DERIVED from
+     plan.md + docs/ — never authored independently, or it drifts.
+     ALTITUDE RULE, applies to every sentence below: state behavior observable at the system
+     boundary, a cost or risk to the reviewer, or a decision. Never mechanism — name no
+     class, method, column, cache key, lock, or file path.
+     Fill {{TOKEN}}s, duplicate the blocks fenced by `repeat` marker comments, then delete
+     the markers. -->
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --surface-2: #efeee9;
+    --ink: #1c2333; --muted: #5b6478; --line: #e3e1da;
+    --accent: #2f6fed; --accent-soft: #e8effe;
+    --ok: #1a7f5a; --warn: #a4552a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161d; --surface: #1d2029; --surface-2: #262a35;
+      --ink: #e8eaf2; --muted: #9aa3b8; --line: #2c3040;
+      --accent: #6b9bff; --accent-soft: #253352;
+      --ok: #3fce97; --warn: #e0a06a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 58rem; margin: 0 auto; padding: 28px 20px 80px; }
+
+  /* Slim sticky header — the only thing allowed to float over content. */
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg); /* fallback: without it an unsupported color-mix leaves the bar transparent */
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  }
+  .bar-in { max-width: 58rem; margin: 0 auto; padding: 10px 20px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .bar-title { font-weight: 650; font-size: 15px; margin-right: auto; }
+  .chip { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px;
+          background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .bar nav { display: flex; gap: 14px; font-size: 13.5px; }
+  .bar nav a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .bar nav a:hover { color: var(--accent); }
+  @media (max-width: 640px) { .bar-title { flex-basis: 100%; margin-right: 0; } }
+
+  h1 { font-size: clamp(26px, 4.4vw, 34px); line-height: 1.15; margin: 26px 0 10px; letter-spacing: -.02em; }
+  .lede { color: var(--muted); font-size: 17px; margin: 0 0 6px; max-width: 62ch; }
+  .lede b { color: var(--ink); font-weight: 650; }
+
+  h2 { font-size: 21px; margin: 46px 0 4px; padding-top: 22px;
+       border-top: 1px solid var(--line); letter-spacing: -.01em; scroll-margin-top: 64px; }
+  .sub { color: var(--muted); margin: 0 0 18px; max-width: 68ch; }
+  h3 { font-size: 17px; margin: 26px 0 6px; }
+
+  figure { margin: 10px 0 8px; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px;
+               border: 1px solid var(--line); background: var(--surface-2); }
+  figcaption { color: var(--muted); font-size: 14.5px; margin-top: 8px; }
+  .beat p { color: var(--muted); max-width: 68ch; margin: 8px 0 0; }
+  .beat p b { color: var(--ink); font-weight: 650; }
+
+  ul.plain { margin: 0 0 4px; padding-left: 20px; color: var(--muted); }
+  ul.plain li { margin-bottom: 7px; max-width: 68ch; }
+  ul.plain b { color: var(--ink); font-weight: 650; }
+  code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-size: .86em; }
+
+  .card { background: var(--surface); border: 1px solid var(--line);
+          border-radius: 14px; padding: 18px; margin: 14px 0; scroll-margin-top: 64px; }
+
+  .settled { columns: 2; column-gap: 28px; margin: 0; padding-left: 18px;
+             font-size: 14.5px; color: var(--muted); }
+  .settled li { margin-bottom: 5px; break-inside: avoid; }
+  .settled b { color: var(--ink); font-weight: 650; }
+  @media (max-width: 640px) { .settled { columns: 1; } }
+
+  .lens { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .07em;
+          text-transform: uppercase; color: var(--warn); border: 1px solid var(--warn);
+          padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .q-title { font-weight: 650; font-size: 17px; margin: 0 0 4px; }
+  .q-context { color: var(--muted); font-size: 15px; margin: 0 0 14px; max-width: 68ch; }
+
+  /* Stacked full-width option cards: radio + label + one muted consequence line. */
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opts label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+                padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px;
+                background: var(--bg); transition: border-color .12s, background .12s; }
+  .opts label:hover { border-color: var(--accent); }
+  .opts label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .opts input { margin: 6px 0 0; flex: none; }
+  .opts .lbl { font-size: 15px; font-weight: 600; }
+  .opts small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; }
+  .rec-pill { font-size: 11px; font-weight: 700; color: var(--accent); margin-left: 6px;
+              text-transform: uppercase; letter-spacing: .06em; }
+
+  textarea { width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+             border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+             font: inherit; font-size: 14.5px; resize: vertical; min-height: 44px; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); opacity: .75; }
+  textarea.filled { border-color: var(--accent); }
+
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  button { flex: 1 1 220px; padding: 14px 20px; border: 1.5px solid var(--accent);
+           border-radius: 12px; font: inherit; font-weight: 650; font-size: 16px; cursor: pointer;
+           background: var(--accent); color: #fff; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .gate { font-size: 14px; color: var(--warn); margin: 12px 0 0; min-height: 1.4em; }
+  .gate a { color: var(--warn); }
+  .status { font-size: 14.5px; color: var(--muted); margin: 8px 0 0; min-height: 1.4em; }
+  .status.ok { color: var(--ok); font-weight: 650; }
+  .status.err { color: var(--warn); font-weight: 650; }
+  .rule { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <span class="bar-title">{{PLAN_TITLE}}</span>
+    <span class="chip">round <span id="round">?</span></span>
+    <nav>
+      <a href="#plan">Plan</a>
+      <a href="#scope">Scope</a>
+      <!-- Count is live; JS overwrites #dec-count on every answer. -->
+      <a href="#decisions">Decisions <span id="dec-count">0/0</span></a>
+      <a href="#submit">Submit</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+<h1>{{PLAN_TITLE}}</h1>
+<p class="lede">{{ONE_LINE_PITCH: what this plan gives you, in the reviewer's terms}}</p>
+<p class="lede"><b>{{N_PICTURES}} pictures, {{M_DECISIONS}} decisions.</b> Everything here carries my
+  recommendation already — agree fast, and only stop where you disagree.</p>
+
+<!-- PLAN — contract altitude only: what will exist, what it does at the boundary, what it
+     costs. The picture carries the shape; the prose adds only what a picture cannot say.
+     One caption line per figure; if a paragraph restates the picture, delete the paragraph. -->
+<h2 id="plan">Plan</h2>
+<p class="sub">{{PLAN_SUB: one line framing the walk-through}}</p>
+
+<!-- repeat: one beat per thing that will exist -->
+<article class="beat">
+  <h3>{{BEAT_TITLE}}</h3>
+  <figure>
+    <img src="images/{{BEAT_IMAGE_FILE}}.png" alt="{{BEAT_IMAGE_ALT}}">
+    <figcaption>{{BEAT_CAPTION: one line — what the picture asserts}}</figcaption>
+  </figure>
+  <p>{{BEAT_CONTRACT: what goes in, what comes back, which failures are visible to a user,
+    what state persists. No mechanism.}}</p>
+</article>
+<!-- /repeat -->
+
+<!-- SCOPE — phrased as consequences the reviewer will live with ("disconnect won't work
+     until ACC-006D"), never as implementation rationale. -->
+<h2 id="scope">Scope</h2>
+<p class="sub">What this deliberately does not cover, and what stays broken meanwhile.</p>
+
+<h3>Not in this plan</h3>
+<ul class="plain">
+  <!-- repeat -->
+  <li><b>{{NON_GOAL_TITLE}}</b> — {{NON_GOAL_CONSEQUENCE: what you won't be able to do, and where it lives instead}}</li>
+  <!-- /repeat -->
+</ul>
+
+<h3>Known gaps, accepted on purpose</h3>
+<ul class="plain">
+  <!-- repeat -->
+  <li><b>{{DEFERRAL_TITLE}}</b> — {{DEFERRAL_CONSEQUENCE: what stays unavailable, and until when}} <code>{{TICKET_ID_OR_PENDING}}</code></li>
+  <!-- /repeat -->
+</ul>
+
+<h2 id="decisions">Decisions</h2>
+<p class="sub">A written note counts as an answer on its own — you never have to pick an option.</p>
+
+<!-- Round 2+ only: the compressed trail of what earlier rounds settled, so the reviewer can
+     see it is being held. DELETE this whole card in round 1. -->
+<div class="card">
+  <h3 style="margin-top:0">Settled in earlier rounds</h3>
+  <ul class="settled">
+    <!-- repeat -->
+    <li><b>{{SETTLED_TITLE}}</b> — {{SETTLED_OUTCOME}}</li>
+    <!-- /repeat -->
+  </ul>
+</div>
+
+<!-- repeat: one card per open question. QUESTION_ID is kebab-case and stable across rounds —
+     it is the key in the answer JSON, so renaming it loses the answer. -->
+<div class="card decision" id="q-{{QUESTION_ID}}" data-qid="{{QUESTION_ID}}" data-label="{{QUESTION_SHORT: 2-4 words, used in the unanswered list}}">
+  <span class="lens">{{LENS_NAME}}</span> <!-- panel-raised only; delete otherwise -->
+  <p class="q-title">{{QUESTION_TITLE}}</p>
+  <p class="q-context">{{QUESTION_CONTEXT: what hangs on this, in one or two lines}}</p>
+  <div class="opts">
+    <!-- repeat: the recommended option carries `checked` and the pill; exactly one does -->
+    <label>
+      <input type="radio" name="{{QUESTION_ID}}" value="{{OPTION_VALUE}}" {{CHECKED_IF_RECOMMENDED: `checked` on the recommendation, else delete}}>
+      <span class="lbl">{{OPTION_LABEL}}<span class="rec-pill">{{REC_PILL: "my pick" on the recommendation, else delete the span}}</span>
+        <small>{{OPTION_CONSEQUENCE: one line — what this costs or buys you}}</small>
+      </span>
+    </label>
+    <!-- /repeat -->
+  </div>
+  <textarea data-note placeholder="{{NOTE_PLACEHOLDER: e.g. Optional — or overrule me here}}"></textarea>
+</div>
+<!-- /repeat -->
+
+<h2 id="submit">Submit</h2>
+<p class="sub">Partial answers are fine — send them and I'll come back with a narrower round.</p>
+
+<div class="card">
+  <p class="q-title">Anything else</p>
+  <p class="q-context">Corrections, missing constraints, things I framed wrong.</p>
+  <textarea id="freeform" placeholder="Free text — optional" style="min-height:110px"></textarea>
+
+  <div class="actions">
+    <button id="approve" type="button">Approve &amp; start build</button>
+    <button id="revise" type="button" class="ghost">Send answers, revise again</button>
+  </div>
+  <p class="gate" id="gate"></p>
+  <p class="status" id="status">Nothing sent yet.</p>
+  <p class="rule">Approving starts the build from these answers. Revising keeps the same link —
+    the next round lands here.</p>
+</div>
+
+</div>
+<script>
+// review-pages contract: "state" and "submit" are RELATIVE — they resolve under the
+// service's /p/<page_id>/, and absolutizing them breaks the page.
+// GET state  -> { round, locked, answer }
+// POST submit -> { verdict: "approve"|"revise",
+//                  decisions: { "<question-id>": { choice: "<option-value>"|null, note: string } },
+//                  freeform: string }
+// `answer` comes back in that same shape and refills the form.
+(() => {
+  const cards = [...document.querySelectorAll(".decision")];
+  const approveBtn = document.getElementById("approve");
+  const reviseBtn = document.getElementById("revise");
+  const freeform = document.getElementById("freeform");
+  const gate = document.getElementById("gate");
+  const statusEl = document.getElementById("status");
+  const countEl = document.getElementById("dec-count");
+  let locked = false;
+
+  const noteEl = (c) => c.querySelector("textarea[data-note]");
+  const choiceOf = (c) => c.querySelector("input[type=radio]:checked")?.value ?? null;
+  const noteOf = (c) => noteEl(c)?.value.trim() ?? "";
+  const answered = (c) => choiceOf(c) !== null || noteOf(c) !== "";
+
+  // A radio cannot normally be cleared. Track the last pick per group so clicking the
+  // checked option unpicks it — otherwise a pre-checked recommendation can never be
+  // withdrawn, and "no opinion yet" would be unexpressable.
+  const picked = new Map();
+  const syncPicked = () => {
+    picked.clear();
+    for (const r of document.querySelectorAll(".decision input[type=radio]:checked")) picked.set(r.name, r.value);
+  };
+  for (const r of document.querySelectorAll(".decision input[type=radio]")) {
+    r.addEventListener("click", () => {
+      if (picked.get(r.name) === r.value) { r.checked = false; picked.delete(r.name); }
+      else picked.set(r.name, r.value);
+      refresh();
+    });
+  }
+  syncPicked();
+
+  for (const t of document.querySelectorAll("textarea")) {
+    t.addEventListener("input", () => { t.classList.toggle("filled", t.value.trim() !== ""); refresh(); });
+  }
+
+  function refresh() {
+    const open = cards.filter((c) => !answered(c));
+    countEl.textContent = (cards.length - open.length) + "/" + cards.length;
+    approveBtn.disabled = locked || open.length > 0;
+    gate.innerHTML = open.length === 0 ? ""
+      : "Approve needs every decision answered — still open: " +
+        open.map((c) => '<a href="#' + c.id + '">' + c.dataset.label + "</a>").join(", ");
+    for (const t of document.querySelectorAll("textarea")) t.classList.toggle("filled", t.value.trim() !== "");
+  }
+
+  const fill = (a) => {
+    if (!a) return;
+    for (const c of cards) {
+      const d = a.decisions?.[c.dataset.qid];
+      if (!d) continue;
+      for (const r of c.querySelectorAll("input[type=radio]")) r.checked = r.value === d.choice;
+      const t = noteEl(c);
+      if (t) t.value = d.note ?? "";
+    }
+    freeform.value = a.freeform ?? "";
+    syncPicked();
+  };
+
+  const lockUi = () => {
+    locked = true;
+    for (const el of document.querySelectorAll("input, textarea, button")) el.disabled = true;
+    statusEl.className = "status";
+    statusEl.textContent = "Locked — your answers are in and the plan is moving.";
+  };
+
+  const load = async () => {
+    // no-store: a republish bumps the round, and cached state would hide it
+    const s = await (await fetch("state", { cache: "no-store" })).json();
+    document.getElementById("round").textContent = s.round;
+    fill(s.answer);
+    if (s.locked) lockUi();
+    refresh();
+  };
+
+  const send = async (verdict) => {
+    const decisions = {};
+    for (const c of cards) decisions[c.dataset.qid] = { choice: choiceOf(c), note: noteOf(c) };
+    approveBtn.disabled = reviseBtn.disabled = true;
+    statusEl.className = "status";
+    statusEl.textContent = "Sending…";
+    try {
+      const res = await fetch("submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ verdict, decisions, freeform: freeform.value.trim() }),
+      });
+      if (res.status === 409) { await load(); return; } // agent locked mid-edit; the lost edit is by design
+      if (!res.ok) throw new Error("error " + res.status);
+      statusEl.className = "status ok";
+      statusEl.textContent = verdict === "approve"
+        ? "Sent — the build starts from these answers."
+        : "Sent — you can keep revising until I pick it up.";
+    } catch (e) {
+      statusEl.className = "status err";
+      statusEl.textContent = "Failed: " + e.message;
+    } finally {
+      if (!locked) { reviseBtn.disabled = false; refresh(); }
+    }
+  };
+
+  approveBtn.addEventListener("click", () => send("approve"));
+  reviseBtn.addEventListener("click", () => send("revise"));
+  refresh();
+  load();
+})();
+</script>
+</body>
+</html>

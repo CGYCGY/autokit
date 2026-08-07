@@ -1,6 +1,6 @@
 ---
 name: gen-plan
-description: Creates, updates, reviews, and builds HTML-first engineering implementation plans with invariants, multi-perspective challenge, human review rounds, and embedded images. Use when user asks to "create a plan", "plan this feature", "spec this work", "design an implementation", "update the plan", "collect the review", "check the review verdict", or "build the plan".
+description: Creates, updates, reviews, and builds implementation plans as agent-facing markdown specs paired with a published human review page — invariants, multi-perspective challenge, project→answer→absorb review rounds with decision cards, and embedded images. Use when user asks to "create a plan", "plan this feature", "spec this work", "design an implementation", "update the plan", "collect the review", "check the review verdict", or "build the plan".
 argument-hint: "[user-prompt]"
 ---
 
@@ -8,16 +8,20 @@ argument-hint: "[user-prompt]"
 
 ## Purpose
 
-Author, review, and execute HTML-first implementation plans: each plan is a single self-contained `.html` page published for round-based human review, then consumed by the agent trifecta (engineer, team, AI agents) to build.
+Author, review, and execute implementation plans. Each plan is a folder: `plan.md` + `docs/` are the agent-facing canonical spec the build trifecta (builder, tester, reviewer) executes; `review/` is the human-facing bridge — a published decision page driven through project→answer→absorb rounds until aligned.
 
 ## Variables
 
 USER_PROMPT: $ARGUMENTS
 SKILL_DIR: ${CLAUDE_SKILL_DIR}
 PLAN_OUTPUT_DIRECTORY: `specs/`
-PLAN_FILE: `PLAN_OUTPUT_DIRECTORY/<descriptive-kebab-name>.html`
-IMAGES_OUTPUT_DIR: `PLAN_OUTPUT_DIRECTORY/<plan-name>/`
-PLAN_TEMPLATE: `SKILL_DIR/templates/plan-template.html`
+PLAN_DIR: `PLAN_OUTPUT_DIRECTORY/<descriptive-kebab-name>/`
+PLAN_FILE: `PLAN_DIR/plan.md` — canonical build plan, markdown, agent-facing
+DOCS_DIR: `PLAN_DIR/docs/` — supporting detail: research, flow contracts, constraints
+REVIEW_DIR: `PLAN_DIR/review/` — `index.html` (current round page), `images/`, `rounds/` (closed rounds, immutable: `round-N.html` + `round-N.answers.json`)
+IMAGES_OUTPUT_DIR: `REVIEW_DIR/images/`
+PLAN_TEMPLATE: `SKILL_DIR/templates/plan-template.md`
+REVIEW_TEMPLATE: `SKILL_DIR/templates/review-template.html`
 AI_DOCS: `AI_DOCS/`
 APP_DOCS: `APP_DOCS/`
 CONFIG: `SKILL_DIR/.env` — sourced by workflows (`IMAGE_BACKEND`, `GEN_IMAGE_DIR`, `REVIEW_PAGES_SKILL_DIR`, `OPENAI_API_KEY`)
@@ -27,17 +31,18 @@ CONFIG: `SKILL_DIR/.env` — sourced by workflows (`IMAGE_BACKEND`, `GEN_IMAGE_D
 - IMPORTANT: If no `USER_PROMPT` is provided, stop and ask the user to provide it
 - If `CONFIG` is missing, copy `SKILL_DIR/.env.example` to `SKILL_DIR/.env` and ask the user to fill it before running any workflow that needs it
 - Analyze the `USER_PROMPT` requirements and think deeply (ultrathink) about the approach; explore the codebase, `AI_DOCS`, `APP_DOCS`, and prior specs before authoring
-- The plan is HTML-first: fill `PLAN_TEMPLATE`. Replace EVERY `{{...}}` placeholder — no `{{}}` token survives in the final file. Duplicate `<!-- repeat -->` blocks as needed and delete the markers. Keep the document self-contained: all CSS in the single `<style>`, all JS in the single inline `<script>`, no external assets (the review panel's same-origin relative `state`/`submit` fetches are allowed)
-- Four sections are UNCONDITIONAL — never dropped; an empty one is a signal, not an omission:
+- Two audiences, one bridge: the human reviewer is PM + tech lead — owns direction and sign-off, never implementation detail. `PLAN_FILE` and `DOCS_DIR` are internal working material for the agent and its build teammates; the published review page is the ONLY channel to the human, and `plan.md`/`docs/` are NEVER published
+- Contract altitude on the review page: every sentence states behavior observable at the system boundary, a cost or risk to the reviewer, or a decision — never mechanism. Name no class, method, column, cache key, or lock. The page is always projected from `plan.md` + `docs/`, never independently authored
+- FACT not history: `plan.md` and `docs/` state present-tense current truth only — no metadata headers, no amendments, no dated log entries. Rationale-as-constraint stays ("single-shot because re-auth is near-instant"); who/when/was dies. History lives in exactly two places: `review/rounds/` and git
+- Four sections are UNCONDITIONAL in `plan.md` — never dropped; an empty one is a signal, not an omission:
   - **Invariants** — "never true / always holds" statements. Every invariant names its enforcing check and MUST reappear in a phase Testing Strategy or the global Validation Commands; an unenforced invariant is a plan defect
   - **Non-Goals & Scope Fence** — target branch, touched surfaces, out-of-scope decisions. The build must not cross it
-  - **Known Deferrals** — consciously-accepted gaps, each with a follow-up ticket id or "pending". A deferral is a decision awaiting sign-off, not a doubt; reviewer approval of the plan is sign-off on this list
-  - **Questionables** — REAL unresolved doubts only: the planner's own plus perspective-panel survivors (lens-tagged), never invented generic questions; empty signals confidence
-- No decision is ever silent: decisions made without asking live in the plan body where the reviewer challenges them via verdict/notes; every rejected or already-addressed panel challenge gets one line in the Notes decision log
-- Maintain a synced visual identity: the `:root` tokens define palette/typography and every embedded image must match them. Images are professional and focused — one or two core ideas, under 10 total words of text, built for professional software engineers. Embed via the `{{...IMAGE}}` slots; during Create leave them as commented placeholders for the Image Generation subworkflow to fill
-- Populate the metadata header (`created`, `modified`, `commits`, `agent`, `session`, back/forward refs); every field except `CREATED_ISO` is an append-only comma-separated list — never overwrite or remove entries
-- Plans must be detailed enough that another developer or agent could implement from them alone; include code or pseudo-code for complex parts; consider edge cases, error handling, and scalability
-- Save to `PLAN_FILE` with a descriptive kebab-case filename
+  - **Known Deferrals** — consciously-accepted gaps, each with a follow-up ticket id or "pending". A deferral is a decision awaiting sign-off, not a doubt; reviewer approval is sign-off on this list
+  - **Open Questions** — REAL unresolved doubts only: the planner's own plus perspective-panel survivors (lens-tagged), never invented generic questions; empty signals confidence. Each becomes a decision card on the review page
+- No decision is ever silent: decisions made without asking surface on the review page where the reviewer challenges them via decision cards and notes; every rejected or already-addressed panel challenge gets a one-line present-tense fact note in `plan.md`'s Notes
+- Images are human-only: they live in `IMAGES_OUTPUT_DIR` and are referenced only by the review page. Agents never read images — when the plan needs structure, use a mermaid block or table in `plan.md`
+- `plan.md` must be detailed enough that another developer or agent could implement from it alone; include code or pseudo-code for complex parts; consider edge cases, error handling, and scalability. Task status markers `[]`/`[wip]`/`[x]`/`[f]` drive the build
+- Name `PLAN_DIR` with a descriptive kebab-case name; it is also the permanent review-pages publish key across all rounds
 
 ## Tools
 
@@ -65,33 +70,29 @@ CONFIG: `SKILL_DIR/.env` — sourced by workflows (`IMAGE_BACKEND`, `GEN_IMAGE_D
 - **THEN:** **Read:** `workflows/update-plan.md`
 - **EXAMPLES:** "update the plan to cover X", "revise phase 2 of the plan"
 
-### Update References
-- **IF:** The prompt asks to refresh plan metadata or back/forward references (created, modified, commits, agent, session)
-- **THEN:** **Read:** `workflows/update-references.md`
-- **EXAMPLES:** "link this plan to the auth spec", "refresh the plan's metadata"
-
 ### Review Plan
-- **IF:** The prompt asks to collect the review verdict, check whether the reviewer responded, or run the next review round
+- **IF:** The prompt asks to collect the review answers, check whether the reviewer responded, or run the next review round
 - **THEN:** **Read:** `workflows/review-plan.md`
 - **EXAMPLES:** "collect the review", "did the reviewer answer?", "run the next review round"
 
 ### Build Plan
 - **IF:** The prompt asks to implement, execute, or carry out the work described in an existing plan
 - **THEN:** **Read:** `workflows/build-plan.md`
-- **EXAMPLES:** "build the plan", "implement specs/mas-reaper-fix.html"
+- **EXAMPLES:** "build the plan", "implement specs/mas-reaper-fix/"
 
 ## Supporting Files
 
 Subworkflows (called by the routes above, never routed directly from the `USER_PROMPT`):
-- `workflows/perspective-panel.md` — independent lens agents challenge the draft plan; called by Create Plan and by Review Plan on major revision rounds
-- `workflows/image-generation.md` — fills or refreshes embedded plan images; called by Create Plan and Update Plan
+- `workflows/perspective-panel.md` — independent lens agents challenge the draft `plan.md`; called by Create Plan and by Review Plan on material approach changes
+- `workflows/image-generation.md` — fills or refreshes the review page's images; called by Create Plan, Update Plan, and Review Plan (delta-render)
 
 Other:
-- `templates/plan-template.html` — the full plan page template (structure, section contracts, review-panel script)
+- `templates/plan-template.md` — the agent-facing spec template (four unconditional sections, phases, status markers)
+- `templates/review-template.html` — the human-facing review page (contract-altitude sections, decision cards, approve/revise submit)
 - `tools/` — bundled OpenAI image scripts (see Tools)
 
 ## Report
 
-- Create: plan file path, sections and images generated, questionables count by source (own vs panel lens), and the human review URL as the deliverable
-- Review: round number, verdict, and what was revised or resolved
+- Create: `PLAN_DIR` path, sections and images generated, open-question count by source (own vs panel lens), and the human review URL as the deliverable
+- Review: round number, verdict (approve/revise), decisions absorbed vs still open, and the next-round URL or build-eligible status
 - Build: per-phase task status, tester and reviewer findings with their dispositions, and any `[f]` failures needing attention
