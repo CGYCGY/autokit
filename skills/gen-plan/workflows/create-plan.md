@@ -2,7 +2,7 @@
 
 Produce `PLAN_DIR` — `plan.md` + `docs/` for agents, `review/` for the human — and hand the human one URL.
 
-1. Analyze Requirements - THINK HARD and parse the `USER_PROMPT` to understand the core problem and desired outcome
+1. Analyze Requirements - Capture `date -Iseconds` as this run's START. THINK HARD and parse the `USER_PROMPT` to understand the core problem and desired outcome
 2. Explore Codebase - Understand existing patterns, architecture, relevant files, and prior specs under `PLAN_OUTPUT_DIRECTORY` to back-reference. Read `AI_DOCS` for AI/agent-facing documentation and `APP_DOCS` for application documentation to ground the plan.
 3. Design Solution - Develop technical approach including architecture decisions and implementation strategy
 4. Name the Plan - Pick a descriptive kebab-case `<plan-name>` from the plan's main topic. It fixes `PLAN_DIR` AND is the permanent review-pages publish key for every round of this plan — choose it once, never rename it.
@@ -15,7 +15,7 @@ Produce `PLAN_DIR` — `plan.md` + `docs/` for agents, `review/` for the human �
 11. Project the Review Page - Run the Project sub-workflow below to write `REVIEW_DIR/index.html`.
 12. Generate Images - Run the Create sub-workflow in `workflows/image-generation.md`; its slots come from the projection you just wrote, and its output goes to `IMAGES_OUTPUT_DIR`. The backend comes from `CONFIG` (`IMAGE_BACKEND`); with gen-image, all slots go into ONE batched render call (~1–2 min total, 10-min Bash timeout).
 13. Publish - Run the Publish sub-workflow below.
-14. Report - The review URL is the deliverable. Also report: `PLAN_DIR` path, the `docs/` files written, the panel outcome (challenges raised / merged per destination / rejected), the open-question count, and the images generated.
+14. Report - Append `{"stage":"create-plan","start":START,"end":<date -Iseconds now>}` to `METRICS_FILE`. The review URL is the deliverable. Also report: `PLAN_DIR` path, the `docs/` files written, the panel outcome (challenges raised / merged per destination / rejected), the open-question count, and the images generated.
 
 ## Project
 

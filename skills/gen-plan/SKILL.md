@@ -19,6 +19,7 @@ PLAN_DIR: `PLAN_OUTPUT_DIRECTORY/<descriptive-kebab-name>/`
 PLAN_FILE: `PLAN_DIR/plan.md` — canonical build plan, markdown, agent-facing
 DOCS_DIR: `PLAN_DIR/docs/` — supporting detail: research, flow contracts, constraints
 REVIEW_DIR: `PLAN_DIR/review/` — `index.html` (current round page), `images/`, `rounds/` (closed rounds, immutable: `round-N.html` + `round-N.answers.json`)
+METRICS_FILE: `PLAN_DIR/metrics.jsonl` — append-only agent working-time log, one line per stage; history lane, never published
 IMAGES_OUTPUT_DIR: `REVIEW_DIR/images/`
 PLAN_TEMPLATE: `SKILL_DIR/templates/plan-template.md`
 REVIEW_TEMPLATE: `SKILL_DIR/templates/review-template.html`
@@ -33,7 +34,7 @@ CONFIG: `SKILL_DIR/.env` — sourced by workflows (`IMAGE_BACKEND`, `GEN_IMAGE_D
 - Analyze the `USER_PROMPT` requirements and think deeply (ultrathink) about the approach; explore the codebase, `AI_DOCS`, `APP_DOCS`, and prior specs before authoring
 - Two audiences, one bridge: the human reviewer is PM + tech lead — owns direction and sign-off, never implementation detail. `PLAN_FILE` and `DOCS_DIR` are internal working material for the agent and its build teammates; the published review page is the ONLY channel to the human, and `plan.md`/`docs/` are NEVER published
 - Contract altitude on the review page: every sentence states behavior observable at the system boundary, a cost or risk to the reviewer, or a decision — never mechanism. Name no class, method, column, cache key, or lock. The page is always projected from `plan.md` + `docs/`, never independently authored
-- FACT not history: `plan.md` and `docs/` state present-tense current truth only — no metadata headers, no amendments, no dated log entries. Rationale-as-constraint stays ("single-shot because re-auth is near-instant"); who/when/was dies. History lives in exactly two places: `review/rounds/` and git
+- FACT not history: `plan.md` and `docs/` state present-tense current truth only — no metadata headers, no amendments, no dated log entries. Rationale-as-constraint stays ("single-shot because re-auth is near-instant"); who/when/was dies. History lives in exactly two places: `review/rounds/` and git (`METRICS_FILE` is a third, but carries only timing, never content)
 - Four sections are UNCONDITIONAL in `plan.md` — never dropped; an empty one is a signal, not an omission:
   - **Invariants** — "never true / always holds" statements. Every invariant names its enforcing check and MUST reappear in a phase Testing Strategy or the global Validation Commands; an unenforced invariant is a plan defect
   - **Non-Goals & Scope Fence** — target branch, touched surfaces, out-of-scope decisions. The build must not cross it
@@ -43,6 +44,7 @@ CONFIG: `SKILL_DIR/.env` — sourced by workflows (`IMAGE_BACKEND`, `GEN_IMAGE_D
 - Images are human-only: they live in `IMAGES_OUTPUT_DIR` and are referenced only by the review page. Agents never read images — when the plan needs structure, use a mermaid block or table in `plan.md`
 - `plan.md` must be detailed enough that another developer or agent could implement from it alone; include code or pseudo-code for complex parts; consider edge cases, error handling, and scalability. Task status markers `[]`/`[wip]`/`[x]`/`[f]` drive the build
 - Name `PLAN_DIR` with a descriptive kebab-case name; it is also the permanent review-pages publish key across all rounds
+- Timing: workflows append `{"stage":"<name>","start":"<iso>","end":"<iso>"}` lines to `METRICS_FILE`, stamping with `date -Iseconds` at the points each workflow names. Spans cover agent working time only — human review wait falls between workflow runs and never lands inside a span. Agents never read `METRICS_FILE` for build context; it exists for the human's stage-time analysis
 
 ## Tools
 
