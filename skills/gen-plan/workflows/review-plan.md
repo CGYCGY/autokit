@@ -15,7 +15,7 @@ Close one review round: collect the human's answers, archive the round, absorb t
     - Delta-render images - regenerate or edit ONLY images whose section's meaning changed, in ONE batched spec per `workflows/image-generation.md`. Unchanged images keep their files — a re-render of the same prompt drifts visually and wastes quota.
     - Republish the SAME key via the Publish sub-workflow in `workflows/create-plan.md` — republishing bumps the round and unlocks the page; never mint a new key for a revision
     - Report the review URL for the next round, plus what was absorbed and what remains open
-11. Aligned - Report: the plan is aligned and build-eligible; route the user to `workflows/build-plan.md`. Write no approval record into `plan.md` — the locked answer in `REVIEW_DIR/rounds/` IS the record, and build-plan re-reads it through answer.ts.
+11. Aligned - STOP. Report: the plan is aligned and build-eligible, and tell the user to start the build in a NEW session with `gen-plan build <PLAN_DIR>` — then END THE TURN. An `approve` verdict (or the user saying "approved") is sign-off on the plan, never a build request; NEVER enter `workflows/build-plan.md` from this workflow, no matter how the approval was phrased. The build runs cold on purpose: `plan.md` + `docs/` must carry everything, and this planning context — full of rejected alternatives and review chatter — would contaminate the builder. Write no approval record into `plan.md` — the locked answer in `REVIEW_DIR/rounds/` IS the record, and build-plan re-reads it through answer.ts.
 12. History - When the user asks what an earlier round said, read it with `answer.ts <plan-name> --round <n>` (no `--lock`), or open `REVIEW_DIR/rounds/round-<n>.html`.
 
 ## Absorb
