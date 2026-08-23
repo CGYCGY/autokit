@@ -1,8 +1,0 @@
-logs/
-*.log
-state/
-__pycache__/
-.venv/
-.env
-.env.*
-!*.example
