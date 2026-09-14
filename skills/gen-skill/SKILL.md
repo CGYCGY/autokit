@@ -3,7 +3,6 @@ name: gen-skill
 description: Creates, generates, and updates Claude Code skills from user ideas. Use when user asks to "create skill", "generate skill", "update skill", "modify skill", "new skill", or describes a skill idea.
 argument-hint: [--file | --simple | --output] <skill idea or update description>
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
-context: fork
 user-invocable: true
 ---
 
