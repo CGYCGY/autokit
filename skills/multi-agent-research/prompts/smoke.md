@@ -1,0 +1,1 @@
+Run the shell command `sleep 12` and wait for it to finish, then write a file named `smoke.txt` in the current directory containing exactly the line `SMOKE OK` and nothing else. Do not run any other command, do not search the web, do not ask questions. Reply with the single word DONE.

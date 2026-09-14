@@ -1,0 +1,7 @@
+logs/
+*.log
+state/
+__pycache__/
+config.json
+!*.example
+workspaces/

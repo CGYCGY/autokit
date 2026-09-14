@@ -1,0 +1,8 @@
+Work only inside the current directory; do not read, list, or write anything outside it. You are the judge. Here are {N} reports `{FILES}`, written independently by {N} researchers who all answered the same task briefs in `tasks/`. You do not know and must not guess who wrote which; treat them purely as {N} opinions of equal prior weight and judge only by evidence quality. This is pass one of two: you will get a chance to finalise after the researchers respond to disputes.
+
+1. Read every file in `tasks/`, then all reports fully.
+2. Write `reconciliation.md`: for each task section, list points of consensus (a majority of reports agree), points of disagreement, and claims made by only one report. For every disagreement or single-source claim, try to resolve it yourself by checking the cited sources (web fetch / search) and record what you found. Evidence order: official standards > independent teardown or measurement > multiple independent user reports > vendor claims > single unverified review. Flag anything that reads like marketing copy that leaked through.
+3. Write `disputes.md`: ONLY the contradictions you could not settle from sources AND that would change the decision the research is for. Skip wording, structure and style differences. Number each dispute `D1`, `D2`, … and for each give: the question in one sentence; each side's claim with the letter of the report and the source it cited; what you checked and why it was inconclusive. Aim for 5–15 disputes; if there are none, write "无争议 / NO DISPUTES" and say so.
+4. Stop after writing `disputes.md`. Do not write REPORT.md yet. Print "PASS ONE DONE".
+
+Rules: do not ask questions; do not modify the report files.

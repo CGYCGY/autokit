@@ -1,0 +1,1 @@
+Your previous turn ended before `{EXPECT}` was complete. Using what you already have (notes, fetched pages, drafts in this directory), finish now: write the complete output to `{EXPECT}` in this turn. Do not start new research beyond filling obvious gaps, do not delegate to sub-agents or background processes, and do not ask questions.

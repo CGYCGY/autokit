@@ -1,0 +1,144 @@
+{
+  "letters": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "researchers": [
+    "claude",
+    "codex",
+    "agy",
+    "prime"
+  ],
+  "search_budget": {
+    "default": 40,
+    "enumeration": 80
+  },
+  "adapters": {
+    "claude": {
+      "kind": "claude",
+      "model": "claude-opus-5",
+      "billing": "subscription",
+      "args": [
+        "--dangerously-skip-permissions",
+        "--model",
+        "opus",
+        "--effort",
+        "high"
+      ]
+    },
+    "codex": {
+      "kind": "codex",
+      "model": "gpt-5.6-sol",
+      "billing": "subscription",
+      "args": [
+        "--dangerously-bypass-approvals-and-sandbox",
+        "-m",
+        "gpt-5.6-sol",
+        "-c",
+        "model_reasoning_effort=\"high\"",
+        "--search"
+      ]
+    },
+    "agy": {
+      "kind": "agy",
+      "model": "gemini-3.8-flash",
+      "billing": "subscription",
+      "args": [
+        "--dangerously-skip-permissions",
+        "--effort",
+        "high"
+      ]
+    },
+    "prime": {
+      "kind": "print",
+      "bin": "prime-agent",
+      "model": "deepseek-v4-flash",
+      "billing": "api",
+      "args": [
+        "-p",
+        "--provider",
+        "deepseek",
+        "--model",
+        "deepseek-v4-flash",
+        "--thinking",
+        "high"
+      ],
+      "resume_flag": "--resume",
+      "session_dir": "~/.prime/agent/sessions",
+      "artifacts_dir": "~/.prime/agent/session-artifacts"
+    },
+    "pi": {
+      "kind": "print",
+      "bin": "pi",
+      "model": "deepseek-v4-flash",
+      "billing": "api",
+      "args": [
+        "-p",
+        "--mode",
+        "json",
+        "--provider",
+        "deepseek",
+        "--model",
+        "deepseek-v4-flash"
+      ],
+      "resume_flag": "--session",
+      "session_dir": "~/.pi/agent/sessions"
+    }
+  },
+  "roles": {
+    "researcher": {
+      "adapter": "per-letter",
+      "sessions": 3
+    },
+    "merger": {
+      "adapter": "claude"
+    },
+    "judge": {
+      "adapter": "claude"
+    },
+    "ranker": {
+      "adapter": "codex"
+    },
+    "verifier": {
+      "adapter": "claude"
+    },
+    "builder": {
+      "adapter": "claude"
+    }
+  },
+  "timeouts_s": {
+    "research": 1800,
+    "research_enumeration": 5400,
+    "merge": 2700,
+    "judge-pass1": 3600,
+    "rebuttal": 1200,
+    "judge-pass2": 3600,
+    "ranking": 1200,
+    "verify": 1200,
+    "html": 2400,
+    "grace": 1200,
+    "smoke": 180
+  },
+  "pricing": "${CLAUDE_SKILL_DIR}/reference/pricing.json",
+  "identity_terms": "claude|anthropic|codex|openai|gpt|antigravity|gemini|google|deepseek|prime-agent|\\bpi\\b",
+  "search_providers": {
+    "serper": {
+      "env": "SERPER_API_KEY",
+      "auth_json": "~/.prime/agent/auth.json",
+      "auth_id": "serper",
+      "probe_url": "https://google.serper.dev/search",
+      "header": "X-API-KEY",
+      "body": "{\"q\":\"preflight\"}"
+    },
+    "exa": {
+      "env": "EXA_API_KEY",
+      "auth_json": "~/.prime/agent/auth.json",
+      "auth_id": "exa",
+      "probe_url": "https://api.exa.ai/search",
+      "header": "x-api-key",
+      "body": "{\"query\":\"preflight\",\"numResults\":1}"
+    }
+  }
+}
