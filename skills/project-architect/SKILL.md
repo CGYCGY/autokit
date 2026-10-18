@@ -155,7 +155,7 @@ If any of these apply, do NOT force-fit. Flag to user and ask before proceeding:
 | Cache/queue | Redis | Valkey |
 | Tooling | ESLint + Prettier | Biome |
 | Tooling | Husky | Lefthook |
-| Tooling | `lefthook` in Bun `trustedDependencies` (its postinstall force-installs over a global `core.hooksPath`) | Root `postinstall: "lefthook install \|\| true"` |
+| Tooling | `lefthook` in Bun `trustedDependencies` (its postinstall force-installs over a global `core.hooksPath`); `lefthook install -f` | Root `postinstall: "GIT_CONFIG_GLOBAL=/dev/null lefthook install \|\| true"` (plain `lefthook install` refuses under a global `core.hooksPath`) + `no_auto_install: true` in `lefthook.yml` |
 | Tooling | Webpack | Vite / Bun build |
 | Project structure | Marketing + app in one Next.js project | Two repos |
 | ML at production volume on CPU-only | Self-hosted Whisper, Llama, etc. | Replicate / Modal / Deepgram |

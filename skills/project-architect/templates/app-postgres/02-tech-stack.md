@@ -52,7 +52,7 @@ Archetype: **App on Postgres** (Convex opt-out per §4). Picks below are default
 | Vitest | Unit tests (§3) |
 | Playwright | E2E tests (§3) |
 | `@t3-oss/env-nextjs` + Zod | Env var validation (§3) |
-| Lefthook | Git hooks (§3, §14 — never Husky; install via root `postinstall: "lefthook install \|\| true"`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
+| Lefthook | Git hooks (§3, §14 — never Husky; install via root `postinstall: "GIT_CONFIG_GLOBAL=/dev/null lefthook install \|\| true"` with `no_auto_install: true` in `lefthook.yml`; never `lefthook install -f`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
 | Vite or Bun build | Build tool (§3, §14 — never Webpack) |
 
 ## WorkOS JWTs in non-TS services

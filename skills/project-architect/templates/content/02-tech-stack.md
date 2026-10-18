@@ -30,7 +30,7 @@ Archetype: **Content site (Astro)**. Frontend-only — no backend in this repo. 
 | Biome | Linter + formatter (§14 — never ESLint+Prettier) |
 | Vitest | Unit tests where applicable |
 | Playwright | E2E for interactive islands |
-| Lefthook | Git hooks (§14; install via root `postinstall: "lefthook install \|\| true"`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
+| Lefthook | Git hooks (§14; install via root `postinstall: "GIT_CONFIG_GLOBAL=/dev/null lefthook install \|\| true"` with `no_auto_install: true` in `lefthook.yml`; never `lefthook install -f`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
 
 ## Hard rule
 
