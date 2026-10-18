@@ -37,4 +37,4 @@ Archetype: **Frontend on external API**. UI consumes an existing API (owned by a
 | Playwright | E2E tests |
 | MSW | API mocking in tests / dev when external API unavailable |
 | `@t3-oss/env-nextjs` + Zod | Env var validation (Next.js) |
-| Lefthook | Git hooks |
+| Lefthook | Git hooks (§14; install via root `postinstall: "lefthook install \|\| true"`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
