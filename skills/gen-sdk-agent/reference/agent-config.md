@@ -10,7 +10,7 @@ export interface AgentConfig {
   systemPrompt: string;      // XML-structured prompt
   tools: string[];           // available tools
   skillPatterns?: string[];  // glob patterns for skill loading
-  temperature?: number;      // 0.3 standard for sonnet/haiku; OMIT for opus (Opus 4.7+ rejects sampling params with 400)
+  temperature?: number;      // leave unset: current models on all three tiers 400 on non-default sampling params
   buildInitialPrompt?: (context: TaskContext) => string;
 }
 ```
@@ -19,13 +19,15 @@ export interface AgentConfig {
 
 ```typescript
 export const MODEL_TIERS = {
-  opus:   'claude-opus-4-8',
-  sonnet: 'claude-sonnet-4-6',
-  haiku:  'claude-haiku-4-5',
+  opus:   'claude-opus-5-5',
+  sonnet: 'claude-sonnet-5-5',
+  haiku:  'claude-haiku-5-5',
 } as const
 
 export type ModelTier = keyof typeof MODEL_TIERS
 ```
+
+This block mirrors `src/core/types.ts`, which is authoritative. If the file still maps a tier to an older ID, generate against the file and tell the user: moving a tier to a 5.5 model also means removing any `temperature` already set on agents of that tier. Opus 5.5 and Sonnet 5.5 additionally reject `thinking: {type: "disabled"}` and forced `tool_choice` (`any` / `tool`), so check the engine's request code for those before switching.
 
 Selection guide:
 - **opus**: Complex reasoning, planning, architectural decisions, diagnostics

@@ -25,7 +25,7 @@ One-sentence role definition.
 {skills}
 
 <instructions>
-  <step>Actionable instruction</step>
+  <step>Constraint or project fact, with its reason</step>
 </instructions>
 
 <workflow>
@@ -38,6 +38,8 @@ Write to: TASK_DIR/output-file.md
 # Output template
 </output_format>
 ```
+
+`<workflow>` is for order-dependent steps (read plan → build → run tests). Omit it for agents whose work is judgment, and state in `<instructions>` what a good result contains and how to check it.
 
 ## Template Variable Replacement
 

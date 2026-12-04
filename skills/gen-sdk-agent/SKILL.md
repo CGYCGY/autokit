@@ -28,7 +28,9 @@ TIER_CONSTANTS: src/shared/tier-constants.ts
 - Agents are config objects (composition over inheritance), never class hierarchies
 - Default to `sonnet` model tier unless role clearly demands `opus` (planning) or `haiku` (simple reporting)
 - Always include `{skills}` placeholder in systemPrompt between `</variables>` and `<instructions>`
-- `temperature: 0.3` is standard for deterministic agents on `sonnet`/`haiku` — OMIT `temperature` entirely for the `opus` tier (Opus 4.7+ rejects sampling params with a 400)
+- Leave `temperature` unset on every tier — current Opus, Sonnet and Haiku models reject non-default sampling parameters with a 400.
+- TYPES_FILE is the source of truth for `MODEL_TIERS`. If its IDs differ from `reference/agent-config.md`, follow the file and tell the user the reference is out of date.
+- Write `<instructions>` as the context and constraints the agent would not infer, each constraint with its reason. Keep `<workflow>` only when the agent's steps are order-dependent; delete the block otherwise.
 - Output files go to `.tasks/<slug>/` directory
 - `buildInitialPrompt` is optional but recommended — keeps initial message OCP-compliant
 - For full AgentConfig interface, ModelTier, tool selection, and TaskContext fields: **Read** `reference/agent-config.md`
@@ -47,7 +49,7 @@ TIER_CONSTANTS: src/shared/tier-constants.ts
 
 1. **Read** `templates/agent-scaffold.ts`
 2. **Read** `reference/system-prompt.md` for XML structure and prompt patterns
-3. Replace all `qqq` placeholders with agent-specific content
+3. Replace all `qqq` placeholders with agent-specific content; remove `<workflow>` if the work is not order-dependent
 4. Write to `src/agents/<agent-name>.ts`
 
 ### Phase 3: Register Agent
