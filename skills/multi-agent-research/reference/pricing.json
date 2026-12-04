@@ -1,7 +1,17 @@
 {
- "retrieved_at": "2026-09-12",
+ "retrieved_at": "2026-12-04",
  "unit": "USD per 1M tokens",
  "models": {
+  "claude-opus-5-5": {
+   "tool": "claude-code",
+   "input": 4.0,
+   "cache_write_5m": 5.0,
+   "cache_write_1h": 8.0,
+   "cache_read": 0.2,
+   "output": 20.0,
+   "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "notes": "Rates fetched 2026-12-04. Cache reads are 0.05x input on this model, not the usual 0.1x. Opus 5.5 is the current Opus, so Claude Code `--model opus` is expected to resolve to it; not yet confirmed in a pane status line. Cache writes priced by TTL as recorded in the session log (ephemeral_5m vs ephemeral_1h); if the split is absent the 5m rate is used."
+  },
   "claude-opus-5": {
    "tool": "claude-code",
    "input": 5.0,
@@ -12,6 +22,15 @@
    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
    "notes": "Claude Code `--model opus` resolved to Opus 5 in the pane status line. Cache writes priced by TTL as recorded in the session log (ephemeral_5m vs ephemeral_1h); if the split is absent the 5m rate is used."
   },
+  "gpt-6.2-sol": {
+   "tool": "codex",
+   "input": 2.0,
+   "cache_write": 2.5,
+   "cache_read": 0.1,
+   "output": 10.0,
+   "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+   "notes": "Standard rates fetched 2026-12-04 for requests up to 272K input tokens; above that, input and cache rates double and output is 1.5x for the whole request, which this flat table does not model. cache_write is the 30-minute retention rate. Codex reports cached_input_tokens as a subset of input_tokens; cost = (input - cached)*input + cached*cache_read + cache_write_input_tokens*cache_write + (output incl. reasoning)*output."
+  },
   "gpt-5.6-sol": {
    "tool": "codex",
    "input": 4.0,
@@ -19,26 +38,40 @@
    "cache_read": 0.4,
    "output": 20.0,
    "source": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
-   "notes": "Promotional pricing valid at least through 2026-11-21. Codex reports cached_input_tokens as a subset of input_tokens; cost = (input - cached)*input + cached*cache_read + (output incl. reasoning)*output. OpenAI has no separate cache-write price."
+   "notes": "Kept for re-pricing runs made on this model; rates as fetched 2026-09-12, not re-checked. The promotional pricing was stated as valid at least through 2026-11-21, and third-party reports put the model's retirement from Codex at 2026-12-23. Codex reports cached_input_tokens as a subset of input_tokens; cost = (input - cached)*input + cached*cache_read + (output incl. reasoning)*output. OpenAI had no separate cache-write price for this model."
   },
   "deepseek-v4-flash": {
    "tool": "prime-agent",
-   "input": 0.15,
-   "cache_write": 0.15,
-   "cache_read": 0.003,
-   "output": 0.6,
+   "input": 0.3,
+   "cache_write": 0.3,
+   "cache_read": 0.006,
+   "output": 1.2,
    "pricing_window": "peak",
    "peak": {
+    "input": 0.3,
+    "cache_write": 0.3,
+    "cache_read": 0.006,
+    "output": 1.2
+   },
+   "off_peak": {
     "input": 0.15,
     "cache_write": 0.15,
     "cache_read": 0.003,
     "output": 0.6
    },
-   "off_peak": null,
-   "off_peak_window_utc": "16:30-00:30",
    "cny_per_usd": 7.13,
    "source": "https://api-docs.deepseek.com/quick_start/pricing",
-   "notes": "Peak (standard) rates. Corrected 2026-09-12: the earlier entry carried these same numbers but labelled them off-peak on the wrong rule (weekend => off-peak). DeepSeek's off-peak window is 16:30-00:30 UTC daily; this run ran 07:55-12:00Z and is entirely peak, so no discount applies to any phase. Priced in USD and converted at 7.13 CNY/USD; the prime-agent session logs carry no currency field, and their per-message `cost` objects are a stale flat local table (0.14 input / 0.0028 cacheRead / 0.28 output USD per Mtok, constant across all 1298 root messages) rather than API-reported cost, so they are not used for billing. Off-peak rates are left null because no logged request fell in that window and the discount could not be verified from local data. Applied to the full measured token set these rates land ~2.4% above the DeepSeek console total for the day; the bill is one equation in three unknown per-component rates, so the split cannot be pinned further. The name deepseek-v4-flash is a legacy alias now served by DeepSeek-V4.1-Flash and billed at the Flash price."
+   "notes": "Rates fetched 2026-12-04. `deepseek-v4-flash` is a legacy alias: DeepSeek's current ID is `deepseek-flash` (DeepSeek-V4.1-Flash-1017), and requests under the old name are routed to it and billed at the Flash price. The key stays `deepseek-v4-flash` because that is the only DeepSeek Flash ID prime-agent's deepseek provider lists. The flat rates used for costing are the peak rates, so a run outside peak hours is over-estimated by up to 2x; everything outside the peak window is off-peak at half price. These rates are double the ones recorded on 2026-09-12 (0.15 / 0.003 / 0.6), so re-pricing an older run with this table overstates it. DeepSeek has no separate cache-write price. The per-message `cost` objects in prime-agent session logs are a stale flat local table, not API-reported cost, and are not used. Priced in USD.",
+   "peak_window_utc": "01:00-04:00 and 06:00-10:00, Monday-Friday, excluding Chinese public holidays"
+  },
+  "gemini-4-hydrogen": {
+   "tool": "antigravity",
+   "input": 1.5,
+   "cache_write": 0.0,
+   "cache_read": 0.075,
+   "output": 7.5,
+   "source": "https://aistudio.google.com/docs/pricing",
+   "notes": "Gemini 4 Hydrogen paid tier, standard (non-batch) rates fetched 2026-12-04: input $1.50, implicit context-cache read $0.075, output $7.50 incl. thinking. Replaced Gemini 3.8 Flash as Antigravity's fast model in November 2026. Implicit caching only, with no write or storage charge, so cache_write is 0. Notional only: Antigravity is subscription-billed."
   },
   "gemini-3.8-flash": {
    "tool": "antigravity",
@@ -47,7 +80,7 @@
    "cache_read": 0.075,
    "output": 3.75,
    "source": "https://ai.google.dev/gemini-api/docs/pricing",
-   "notes": "Gemini 3.8 Flash paid tier, standard (non-batch) rates valid through 2026-12-31 (double from 2027-01-01): input $0.75, context-cache read $0.075, output $3.75 incl. thinking. Antigravity's usage rows report implicitly cached prompt tokens, which carry no write or storage charge, so cache_write is 0. Notional only: Antigravity is subscription-billed. Rates fetched 2026-09-13."
+   "notes": "Kept for re-pricing runs made on this model. Gemini 3.8 Flash paid tier, standard (non-batch) rates valid through 2026-12-31 (double from 2027-01-01): input $0.75, context-cache read $0.075, output $3.75 incl. thinking. Antigravity's usage rows report implicitly cached prompt tokens, which carry no write or storage charge, so cache_write is 0. Notional only: Antigravity is subscription-billed. Rates fetched 2026-09-13."
   }
  }
 }
