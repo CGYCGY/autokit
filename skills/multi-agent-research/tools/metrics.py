@@ -218,7 +218,8 @@ def assign_print(art, wins):
     cands = [(w[0], a, p) for a, p, w in wins if w[0] - SLACK <= art["start"] <= (w[1] or art["start"])]
     if not cands: return None
     # concurrent tasks of one letter launch within seconds: prefer the window whose task name the prompt names
-    named = [c for c in cands if re.match(r"research-(T\d+)$", c[2]) and f"tasks/{re.match(r'research-(T\d+)$', c[2]).group(1)}-" in art.get("first_user", "")]
+    task_re = re.compile(r"research-(T\d+)$")  # hoisted: a backslash inside an f-string expression is a SyntaxError before Python 3.12
+    named = [c for c in cands if task_re.match(c[2]) and f"tasks/{task_re.match(c[2]).group(1)}-" in art.get("first_user", "")]
     _, a, p = max(named or cands); return (a, p)
 _cache = {}
 def agent_usage(agent, adapter):

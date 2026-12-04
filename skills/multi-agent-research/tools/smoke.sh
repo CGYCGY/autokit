@@ -24,7 +24,7 @@ smoke_one() { # one adapter, all checks; row written to $LOGS/smoke-$a.row
     kind=$(akind "$a")
     if [ "$kind" = print ]; then
       sdir=$(eval echo "$(cfg "adapters.$a.session_dir")"); rflag=$(cfg "adapters.$a.resume_flag")
-      sess=$(find "$sdir" -name '*.jsonl' -newermt "@$t0" 2>/dev/null | while read -r f; do head -c 4000 "$f" | grep -q "$ws" && echo "$(stat -c%Y "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2)
+      sess=$(find "$sdir" -name '*.jsonl' -newermt "$(find_since "$t0")" 2>/dev/null | while read -r f; do head -c 4000 "$f" | grep -q "$ws" && echo "$(fmtime "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2)
       if [ -n "$sess" ]; then MAR_RESUME_SESS="$sess" bash "$here/run.sh" "$name" smoke-resume "$SKILL_DIR/prompts/smoke-resume.md" "$to" >/dev/null 2>>"$LOGS/smoke-$a.err"; fi
     else
       bash "$here/run.sh" "$name" smoke-resume "$SKILL_DIR/prompts/smoke-resume.md" "$to" >/dev/null 2>>"$LOGS/smoke-$a.err"

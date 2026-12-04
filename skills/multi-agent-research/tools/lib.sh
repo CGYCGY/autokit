@@ -5,8 +5,17 @@
 # and one rm -rf removes a whole run.
 # ROOT env overrides RUN only for smoke.sh (runs/_smoke) and the legacy pre-runs/ project-root run.
 set -o pipefail
-# Physical paths only (pwd -P / realpath): CLIs log os.getcwd(), which resolves symlinks such as /mnt/__data -> /mnt/wsl/__data,
+# Physical paths only (pwd -P / abspath): CLIs log os.getcwd(), which resolves symlinks such as /mnt/__data -> /mnt/wsl/__data,
 # and session lookup is a string match on that cwd.
+# GNU and BSD userlands disagree on realpath -m, stat -c, date -d, find -newermt @epoch and md5sum (macOS smoke 2026-12-04);
+# these wrappers are the only forms the tools may use.
+abspath() { python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+fsize() { wc -c < "$1" | tr -d ' '; }
+fmtime() { stat -c%Y "$1" 2>/dev/null || stat -f%m "$1"; }
+iso_epoch() { python3 -c 'import sys,time,datetime as d
+s=sys.argv[1]; print(int(d.datetime.fromisoformat(s.replace("Z","+00:00")).timestamp()) if s else int(time.time()))' "${1:-}"; }
+# local "YYYY-MM-DD HH:MM:SS" is the one -newermt spelling both finds parse
+find_since() { python3 -c 'import sys,time; print(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(sys.argv[1]))))' "$1"; }
 SKILL_DIR="$(cd "${SKILL_DIR:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd -P)"
 RUNS="$SKILL_DIR/runs"
 if [ -z "${ROOT:-}" ]; then
@@ -14,7 +23,7 @@ if [ -z "${ROOT:-}" ]; then
   case "$RUN" in ""|*[!A-Za-z0-9._-]*|[-_.]*) echo "bad RUN title '$RUN': [A-Za-z0-9._-] only, not starting with - _ ." >&2; exit 2;; esac
   ROOT="$RUNS/$RUN"
 fi
-export RUN ROOT="$(realpath -m "$ROOT")"
+export RUN ROOT="$(abspath "$ROOT")"
 CONFIG="${MAR_CONFIG:-}"
 [ -z "$CONFIG" ] && [ -n "${ROOT:-}" ] && [ -f "$ROOT/.orchestrator/config.json" ] && CONFIG="$ROOT/.orchestrator/config.json"
 [ -z "$CONFIG" ] && CONFIG="$SKILL_DIR/config.json"
@@ -24,7 +33,7 @@ d=json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."):
     d=d[int(k)] if isinstance(d,list) else d[k]
 print(json.dumps(d) if isinstance(d,(dict,list)) else d)' "$CONFIG" "$1" 2>/dev/null; }
-export WORK="$(realpath -m "${WORK:-$ROOT/workspaces}")"
+export WORK="$(abspath "${WORK:-$ROOT/workspaces}")"
 export ORCH="$ROOT/.orchestrator"; export LOGS="$ORCH/logs"; export STATE="$ORCH/state"
 mkdir -p "$ORCH" "$LOGS" "$STATE"
 now() { date -u +%FT%TZ; }

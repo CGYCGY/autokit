@@ -16,7 +16,7 @@ nudge_file() { sed "s|{EXPECT}|${expect:-the output file the task names}|g" "$SK
 pin_artifact() { # interactive kinds: the log file appears with the first prompt; pin it once
   [ "$kind" = print ] && return; [ -f "$STATE/artifact-$name" ] && return
   local since; since=$(grep "\"agent\": \"$name\".*\"phase\": \"session\".*\"event\": \"start\"" "$ORCH/timeline.jsonl" | head -1 | sed 's/.*"at": "\([^"]*\)".*/\1/')
-  local art; art=$(ROOT="$ROOT" MAR_CONFIG="$CONFIG" python3 "$SKILL_DIR/tools/metrics.py" --locate "$adapter" "$ws" "$(date -d "${since:-now}" +%s)" 2>/dev/null)
+  local art; art=$(ROOT="$ROOT" MAR_CONFIG="$CONFIG" python3 "$SKILL_DIR/tools/metrics.py" --locate "$adapter" "$ws" "$(iso_epoch "$since")" 2>/dev/null)
   [ -n "$art" ] && { tl "$name" "$adapter" session start "artifact=$art"; echo "$art" > "$STATE/artifact-$name"; }
 }
 # A TUI overlay takes the next Enter as a selection: Codex's usage-limit model picker appeared after a turn on
@@ -25,7 +25,8 @@ pin_artifact() { # interactive kinds: the log file appears with the first prompt
 # "esc to cancel" is NOT an overlay: it is Antigravity's footer during every turn (2026-09-14 it earned a mid-turn Esc).
 overlay_re='select (a )?model|model and effort|enter to (confirm|select)|esc to (go back|close|dismiss)|to (move|navigate)'
 dismiss_overlay() { [ "$kind" = print ] && return 0; local i txt; for i in 1 2 3; do txt=$(herdr agent read "$name" --lines 25 2>/dev/null); echo "$txt" | grep -qiE "$overlay_re" || return 0; dlog "$name $phase overlay before prompt, sending esc: $(echo "$txt" | grep -iE "$overlay_re" | head -1 | head -c 100)"; herdr agent send-keys "$name" esc >/dev/null 2>&1; sleep 2; done; }
-model_drift() { [ "$kind" = codex ] || return 0; local m; m=$(herdr agent read "$name" --lines 6 2>/dev/null | grep -oE '[A-Za-z0-9.-]+ (none|minimal|low|medium|high|xhigh) · ' | tail -1 | cut -d' ' -f1); [ -n "$m" ] && [ "$m" != "$model" ] && echo "$m"; return 0; }
+# Codex CLI 0.173 shows the display name ("GPT 6.2 Sol high · "), older builds the ID ("gpt-5.6-sol high · "): fold both to the ID form.
+model_drift() { [ "$kind" = codex ] || return 0; local m; m=$(herdr agent read "$name" --lines 6 2>/dev/null | grep -oE '[A-Za-z0-9.-]+( [A-Za-z0-9.-]+)* (none|minimal|low|medium|high|xhigh) · ' | tail -1 | sed -E 's/ (none|minimal|low|medium|high|xhigh) · $//' | tr 'A-Z ' 'a-z-'); [ -n "$m" ] && [ "$m" != "$model" ] && echo "$m"; return 0; }
 finish() { pin_artifact; local note=$2 d; d=$(model_drift); if [ -n "$d" ]; then note="$note; model-drift=$d"; printf -- '- %s %s %s: TUI model changed to %s (an overlay took a keystroke); stop and restart this session before reuse\n' "$(now)" "$name" "$phase" "$d" >> "$ORCH/notes.md"; fi; tl "$name" "$adapter" "$phase" "$1" "$note"; dlog "$name $phase -> $1 ($note)"; case "$1" in done) exit 0;; timeout) exit 2;; *) exit 1;; esac; }
 
 if [ "$kind" = print ]; then
@@ -42,17 +43,17 @@ if [ "$kind" = print ]; then
   herdr pane run "$pane" bash "$runner" >/dev/null 2>&1
   while [ ! -f "$ws/.rc-$tag" ] && [ $(( $(date +%s) - t0 )) -lt $((to + 90)) ]; do sleep 2; done
   rc=$(cat "$ws/.rc-$tag" 2>/dev/null)
-  if [ -n "$expect" ] && [ ! -s "$expect" ] && [ -s "$ws/.stdout-$tag" ] && [ "$(stat -c%s "$ws/.stdout-$tag")" -gt 2000 ]; then cp "$ws/.stdout-$tag" "$expect"; fi
+  if [ -n "$expect" ] && [ ! -s "$expect" ] && [ -s "$ws/.stdout-$tag" ] && [ "$(fsize "$ws/.stdout-$tag")" -gt 2000 ]; then cp "$ws/.stdout-$tag" "$expect"; fi
   # the root session file of this attempt: pinned in the outcome note so metrics never guesses, reused for resume
   sdir=$(eval echo "$(cfg "adapters.$adapter.session_dir")"); rflag=$(cfg "adapters.$adapter.resume_flag")
   # Two concurrent sessions in one workspace (split briefs) pinned the same file on 2026-09-14: match the prompt text too.
   pkey=$(head -c 300 "$ws/.prompt-$tag" | tr -d '\n')
-  sess=$(find "$sdir" -name '*.jsonl' -newermt "@$t0" 2>/dev/null | while read -r f; do head -c 4000 "$f" | grep -q "$ws" && head -c 60000 "$f" | grep -qF -- "$pkey" && echo "$(stat -c%Y "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2)
-  [ -n "$sess" ] || sess=$(find "$sdir" -name '*.jsonl' -newermt "@$t0" 2>/dev/null | while read -r f; do head -c 4000 "$f" | grep -q "$ws" && echo "$(stat -c%Y "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2)
+  sess=$(find "$sdir" -name '*.jsonl' -newermt "$(find_since "$t0")" 2>/dev/null | while read -r f; do head -c 4000 "$f" | grep -q "$ws" && head -c 60000 "$f" | grep -qF -- "$pkey" && echo "$(fmtime "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2)
+  [ -n "$sess" ] || sess=$(find "$sdir" -name '*.jsonl' -newermt "$(find_since "$t0")" 2>/dev/null | while read -r f; do head -c 4000 "$f" | grep -q "$ws" && echo "$(fmtime "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2)
   pin=${sess:+ artifact=$sess}
   # rc=124 with a file present = the CLI was killed at the timeout mid-write (2026-09-14: three such files were logged done).
   # Keep the partial file but report timeout so the caller can apply its own policy (split the brief, not retry).
-  if have_output && [ "$rc" = 124 ]; then finish timeout "attempt $attempt rc=124 timeout-partial: output kept ($(stat -c%s "$expect") B)$pin"; fi
+  if have_output && [ "$rc" = 124 ]; then finish timeout "attempt $attempt rc=124 timeout-partial: output kept ($(fsize "$expect") B)$pin"; fi
   if have_output && [ -n "$rc" ]; then finish done "attempt $attempt rc=$rc$pin"; fi
   ev=$([ -z "$rc" ] || [ "$rc" = 124 ] && echo timeout || echo failed)
   [ -n "$MAR_NO_RESUME" ] && finish "$ev" "attempt $attempt rc=${rc:-none}$pin"
@@ -74,7 +75,7 @@ fi
 approvals=0
 # Status is not the only truth: on 2026-09-14 Antigravity reported idle for minutes while its pane was fetching pages
 # (prompt resent, nudged, logged failed; the agent delivered anyway). A screen that keeps changing is a working agent.
-pane_sig() { herdr agent read "$name" --lines 40 2>/dev/null | md5sum | cut -c1-32; }
+pane_sig() { herdr agent read "$name" --lines 40 2>/dev/null | cksum; }
 wait_quiet() { # $1=deadline -> done when the pane has not changed for 60 s and status is not working/blocked; timeout past deadline
   local deadline=$1 sig last quiet=0 st
   last=$(pane_sig)
