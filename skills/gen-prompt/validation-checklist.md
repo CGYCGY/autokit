@@ -54,21 +54,22 @@
 - [ ] Variables are actually referenced in the prompt body
 
 ### Instructions (if present)
-- [ ] Each instruction is actionable
-- [ ] No human-oriented explanatory text
+- [ ] Each constraint states its reason
+- [ ] No line restates what a capable agent does unprompted
+- [ ] No capitals or "CRITICAL" markers used for emphasis
 - [ ] Subsection formatting is consistent
 
 ### Workflow (if present)
+- [ ] Present because order matters, not to script judgment work
 - [ ] Steps are numbered sequentially
 - [ ] Each step has a clear outcome
 - [ ] No references to external supporting files
 
-### Output Contract
-- [ ] Present (required)
-- [ ] Has `### On Success` subsection
-- [ ] Has `### On Failure` subsection
+### Output Contract (if present)
+- [ ] Present because the result has a required shape or partial results need handling
+- [ ] Leads with what the reader acts on
 - [ ] Format fits the prompt's purpose
-- [ ] On Failure includes what went wrong and any partial output
+- [ ] `### On Failure`, where included, says what went wrong and what partial output exists
 
 ## Size Validation
 
@@ -85,4 +86,4 @@
 - [ ] No Cookbook sections present
 - [ ] No supporting file references
 - [ ] No duplicate content between description and body
-- [ ] Output Contract is present
+- [ ] Output Contract present only where the result needs a fixed shape

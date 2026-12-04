@@ -1,39 +1,56 @@
 # Agent Reference
 
+Checked against https://code.claude.com/docs/en/sub-agents.md on 2026-12-04. Re-check there before relying on a field not listed here.
+
 ## Frontmatter Fields
 
-`name` and `description` are required. All other fields are optional.
+`name` and `description` are required. Multi-word fields are camelCase and must match exactly: Claude Code ignores an unrecognised field without reporting an error, so a typo fails silently.
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `name` | string | — | **Required.** Unique identifier. Lowercase letters and hyphens only. |
-| `description` | string | — | **Required.** When Claude should delegate to this agent. Used for automatic delegation decisions. |
-| `tools` | string/array | all tools | Tools the agent can use. Inherits all tools if omitted. Supports `Agent(type)` syntax to restrict spawnable sub-agents. |
-| `disallowedTools` | string/array | — | Tools to deny, removed from inherited or specified list. Applied before `tools`. |
-| `model` | string | `inherit` | Model to use: `sonnet`, `opus`, `haiku`, full model ID (e.g. `claude-opus-4-8`), or `inherit`. |
-| `effort` | string | inherit from session | Effort level override. Options: `low`, `medium`, `high`, `xhigh` (Opus 4.7+), `max`. |
-| `permissionMode` | string | `default` | Permission handling: `default`, `acceptEdits`, `dontAsk`, `bypassPermissions`, `plan`. |
-| `maxTurns` | number | — | Maximum number of agentic turns before the agent stops. |
-| `skills` | array | — | Skills to preload into the agent's context at startup. Full skill content is injected. **Must use YAML list format.** |
-| `mcpServers` | array | — | MCP servers available to this agent. Either a server name (string) or inline definition (object). |
-| `hooks` | object | — | Lifecycle hooks scoped to this agent. Supported: `PreToolUse`, `PostToolUse`, `Stop`. |
-| `memory` | string | — | Persistent memory scope: `user`, `project`, or `local`. Enables cross-session learning. |
-| `background` | boolean | `false` | `true` to always run as a background task. |
-| `isolation` | string | — | Set to `worktree` to run in a temporary git worktree (isolated copy of repo). |
+| Field | Default | Description |
+|-------|---------|-------------|
+| `name` | — | **Required.** Unique identifier, at most 256 characters, no `:`. The filename does not have to match. |
+| `description` | — | **Required.** When Claude should delegate to this agent. |
+| `tools` | all tools available to subagents | Tools the agent can use, as a comma-separated string or YAML list. If no entry resolves to a tool, the agent fails to launch. |
+| `disallowedTools` | — | Tools to remove. An entry with a specifier, such as `Bash(git push *)`, still removes the whole tool. |
+| `model` | the spawning conversation's model | `sonnet`, `opus`, `haiku`, `fable`, a full model ID such as `claude-opus-5-5`, or `inherit`. |
+| `effort` | session effort | `low`, `medium`, `high`, `xhigh`, `max`; available levels depend on the model. |
+| `permissionMode` | inherits the main conversation's mode | `default` (alias `manual`), `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan`. |
+| `maxTurns` | — | Maximum agentic turns. At the limit the output is returned marked partial and Claude can resume the agent. |
+| `autoCompactWindow` | — | Lower the auto-compact window for this agent to a token count of `100000` or more. |
+| `skills` | — | Skills to preload at startup. Full skill content is injected. The agent can still invoke unlisted skills through the Skill tool. |
+| `mcpServers` | — | MCP servers added to those the agent inherits. Each entry is a configured server's name or an inline definition. |
+| `hooks` | — | Lifecycle hooks scoped to this agent: `PreToolUse`, `PostToolUse`, `Stop` (runs as `SubagentStop`). |
+| `memory` | — | Persistent memory scope: `user`, `project`, or `local`. |
+| `background` | — | `true` keeps the agent in the background even when Claude asks to wait for it. Custom agents spawned from the main conversation already start in the background. |
+| `omitClaudeMd` | `false` | `true` starts the agent without the user, project and local CLAUDE.md files. For agents that take everything from the delegation prompt. |
+| `isolation` | — | `worktree` runs the agent in a temporary git worktree. The copy branches from the default branch, not the parent session's `HEAD`. |
+| `color` | — | Display colour: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, `cyan`. |
+| `initialPrompt` | — | Auto-submitted first user turn when the agent runs as the main session agent (`--agent`). |
 
 ### Notes
 
-- `name` and `description` are both **required** (unlike skills where only `description` is recommended)
-- `tools` uses allowlist approach; `disallowedTools` uses denylist. If both set, `disallowedTools` applied first
-- `tools` supports `Agent(worker, researcher)` syntax to restrict which sub-agents can be spawned
-- `permissionMode: bypassPermissions` should be used with caution
-- `memory` scopes: `user` = `~/.claude/agent-memory/<name>/`, `project` = `.claude/agent-memory/<name>/`, `local` = `.claude/agent-memory-local/<name>/`
-- `skills` must use YAML list format (`- skill-name`), not comma-separated strings. Injects full skill content at startup — agent does not inherit skills from parent conversation
-- `mcpServers` can scope MCP servers to an agent without exposing them to the main conversation
-- Plugin agents do not support `hooks`, `mcpServers`, or `permissionMode` fields
+- If both are set, `disallowedTools` is applied first, then `tools` is resolved against what remains. A tool listed in both is removed.
+- `permissionMode` is ignored when the main conversation is in `bypassPermissions`, `acceptEdits` or auto mode — the agent runs in that mode instead. `bypassPermissions` takes effect only when the main conversation is already in it.
+- `memory` directories: `user` = `~/.claude/agent-memory/<name>/`, `project` = `.claude/agent-memory/<name>/`, `local` = `.claude/agent-memory-local/<name>/`. `project` is the recommended default.
+- `memory` adds Read, Write and Edit to the agent's tools, and they work outside the memory directory. A read-only agent with memory therefore can edit project files: say in the body that those tools are for memory only.
+- Frontmatter hooks in a project-level agent run only once the workspace folder is trusted
+- `skills` is documented with YAML list examples only (`- skill-name`); up to the first 32 names are injected
+- `tools: Agent(worker, researcher)` limits which agent types can be spawned only when the agent runs as the main thread (`claude --agent`). In an ordinary subagent definition, `Agent` allows spawning and any type list in the parentheses is ignored; omitting `Agent` prevents spawning.
+- "Use proactively" in a description is the documented way to encourage delegation without being asked
+- `.claude/agents/` and `~/.claude/agents/` are scanned recursively and identity comes only from `name`, so definitions may sit in subfolders. Keep `name` unique.
+- Descriptions of all custom agents load into context; past 15,000 tokens combined, Claude Code warns at startup
+- Plugin agents ignore `hooks`, `mcpServers`, `permissionMode` and `initialPrompt`
 
 ## Agent Body
 
-The markdown body after frontmatter becomes the agent's **system prompt**. It defines the agent's role, personality, and behavioral guidelines — not procedural task steps.
+The markdown body after frontmatter becomes the agent's **system prompt**. It holds the standing brief — role in a line, then the context, priorities and constraints that apply to every task — not procedural task steps.
 
-The agent receives only this system prompt plus basic environment details. It does not receive the full Claude Code system prompt.
+What the agent starts with:
+
+- This system prompt plus basic environment details (not the Claude Code system prompt)
+- The delegation message Claude writes for the task
+- The CLAUDE.md files the main conversation loads, unless `omitClaudeMd` is set
+- A git status snapshot
+- Any skills named in `skills`
+
+What it does not get: the conversation history, files Claude has already read, skills already invoked, the main conversation's auto memory, and the output style.

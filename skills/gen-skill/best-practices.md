@@ -15,10 +15,11 @@
 ### Common Optional Fields
 - **`name`**: Skill identifier. If omitted, uses directory name
 - **`argument-hint`**: Hint for expected input. Use `<required>` and `[optional]` notation
-- **`allowed-tools`**: Comma-separated list of tools. Omit to allow all tools
-- **`model`**: Model preference (`sonnet`, `opus`, `haiku`). Omit to inherit
-- **`effort`**: Effort level override (`low`, `medium`, `high`, `xhigh` (Opus 4.7+), `max`). Omit to inherit from session
-- **`context`**: Set to `fork` for isolated subagent execution
+- **`allowed-tools`**: Tools pre-approved for the invoking turn, so Claude uses them without a permission prompt. Does not restrict — every other tool stays callable. To remove tools, use `disallowed-tools`
+- **`when_to_use`**: Extra trigger context (phrases, example requests) appended to `description` in the listing
+- **`model`**: Model for the turn when run with `/name` (`sonnet`, `opus`, `haiku`, `fable`, or full ID). Omit to inherit
+- **`effort`**: Effort level override (`low`, `medium`, `high`, `xhigh`, `max`). Omit to inherit from session
+- **`context`**: Set to `fork` to run as an isolated subagent. The fork starts without the conversation history, so use it only for self-contained work that needs neither earlier turns nor a clarifying question
 - **`agent`**: Subagent type when `context: fork` is set. Built-in: `Explore`, `Plan`, `general-purpose`, or custom agent name. Note: `Plan` is read-only
 - **`user-invocable`**: `true` (default) to show in `/` menu. `false` to hide
 - **`disable-model-invocation`**: `true` to prevent auto-invocation. Default: `false`
@@ -39,7 +40,7 @@ See `reference.md` for full field details, types, and defaults.
 
 ### Format
 ```
-<What it does>. <When to use it / trigger terms>.
+<What it does>. <When to use it, as the user's intent>.
 ```
 
 ### Rules
@@ -47,37 +48,53 @@ See `reference.md` for full field details, types, and defaults.
   - ❌ `...Use when asked to "generate an image". For several images, run one generate per image as run_in_background Bash calls (NOT foreground — the harness serializes those).`
   - ✅ `...Use when asked to "generate an image", "create an image", "edit this image".` — the fan-out tactic lives in the body
 - First sentence: what the skill does (action-oriented)
-- Second part: when to use it, including natural trigger phrases
-- Target 1-3 sentences; 1024 characters is a hard cap, not a budget
+- Second part: when to use it, stated as the user's intent
+- Target 1-3 sentences. 1024 characters is the cap for skills that must also load outside Claude Code; inside it, `description` plus `when_to_use` is truncated at 1,536 in the listing. Neither is a budget.
 - Be specific: "Runs Go unit tests with coverage" not "Tests code"
-- Include trigger terms users would say: "Use when user asks to 'run tests', 'check coverage'"
 - Do not repeat the skill name in the description
 
-### Trigger Term Patterns
-- Use verb phrases: "create X", "generate X", "run X", "deploy X"
-- Include variations: "create", "generate", "make", "build" for creation skills
-- Include the domain noun: "tests", "docs", "migrations", "deployment"
+### Stating When It Applies
+- Name the intent and the domain noun: "Use when the user wants tests run or coverage checked"
+- Quoted trigger phrases are supported and fine in moderation: a few the user really says, in `description` or in `when_to_use`
+- Do not pad with synonyms ("create", "generate", "make", "build"). Claude matches on meaning, and every phrase is loaded into every session.
+- Always quote wording the intent would not predict: project jargon, a product name, a shorthand the user types
+- If a skill is being missed in practice, widen the intent it names, then add the phrase that was missed
 
-## Context Efficiency
+## Writing for the Agent
 
 ### Core Principle
-SKILL.md is consumed by an AI agent, not read by humans. Every line must earn its place.
+The reader is a capable agent that starts with none of the author's context. A line earns its place by telling it something it could not work out alone.
 
-### Progressive Loading
-- Keep SKILL.md under 500 lines
-- Move detailed procedures to supporting files: `workflows/`, `cookbook/`, `prompts/`
-- Reference supporting files with: `**Read:** \`path/to/file.md\``
-- Agent loads supporting files only when that phase/route is reached
-
-### What to Inline vs Reference
-- **Inline**: Purpose, variables, high-level workflow steps, cookbook route headers
-- **Reference**: Detailed step-by-step procedures, templates, lengthy examples, extraction logic
+### What to Include
+- Project facts: paths, commands, environments, naming conventions
+- What done looks like, and the check that shows it (a command, an observable state)
+- Constraints with their reason on the same line. The reason is what lets the agent handle a case the rule did not foresee; without it the rule is applied literally, including where it does not fit.
+- The hard judgment calls in this domain and which way to lean
 
 ### What to Exclude
+- What a capable agent does unprompted: reading before editing, error handling, being thorough, planning
+- General knowledge (how JSON works, what a migration is)
+- Human-facing documentation: background, changelog, usage tutorial
 - Activation/trigger logic (handled by frontmatter `description`)
-- Explanatory text for human readers
-- Redundant restatements of the description
+- Restatements of the description
 - Obvious anti-patterns (only include non-obvious, subtle mistakes)
+
+### Tone
+- Plain statements. Capitals, "CRITICAL" and stacked "never" lines made older models comply; current ones over-apply them, turning a narrow rule into rigid behaviour everywhere.
+- Describe the wanted outcome. A list of prohibitions against mistakes the agent was not going to make can steer it toward them.
+- Prose for behaviour, lists and tables for reference data. Bullets flatten priority and separate rules from their reasons.
+
+### Steps or Goals
+- Exact steps where one sequence is safe: deploys, migrations, destructive commands, auth flows
+- Outcome, constraints and verification where the work is judgment: review, analysis, writing, debugging. A hand-written script for these is usually worse than the agent's own plan.
+
+### Progressive Loading
+- SKILL.md loads in full on every invocation; supporting files load when a phase or route reaches them
+- Keep SKILL.md under 500 lines
+- **Inline**: what every invocation needs — purpose, variables, constraints, phase and route headers
+- **Reference**: what only some runs need — detailed procedures, templates, lengthy examples, lookup tables
+- Reference supporting files with: `**Read:** \`path/to/file.md\``
+- Do not split only to shorten: a short table every run reads is cheaper inline than as an extra file read
 
 ## Content Structure
 
@@ -91,18 +108,18 @@ SKILL.md is consumed by an AI agent, not read by humans. Every line must earn it
   - User input: `USER_INPUT: $ARGUMENTS` with flags subsection
   - Most skills don't need flags — only add when the skill parses arguments
 
-- **Instructions**: When the skill has rules, constraints, conditions, decision logic
+- **Instructions**: When the skill has constraints, project facts, or decision logic the agent would not infer
   - Use subsections for grouping related rules
-  - Each instruction must be actionable (a rule the agent follows)
+  - Each constraint states its reason; drop any line a capable agent would follow anyway
 
 - **Tools**: When the skill invokes executable scripts (py/ts/sh/bun)
   - One entry per tool with the call signature (see Tools Format below)
 
-- **Workflow**: When the skill has sequential steps or phases
-  - Number the phases
-  - Each phase references supporting files if detailed
-  - Keep phase descriptions to 2-5 lines in SKILL.md
+- **Workflow**: When order matters — steps that fail or do damage out of sequence, or phases gated on an earlier result
+  - Number the phases; say what each one must leave true before the next starts
+  - Each phase references a supporting file if its detail is only needed in that phase
   - Phases MAY invoke Tools by name
+  - Skip for judgment work — see Steps or Goals
 
 - **Cookbook**: When the skill picks between conditional branches
   - Fixed format per route (see below)
@@ -195,7 +212,7 @@ Create only when content justifies a separate file:
 
 | Directory | When to Create | Content |
 |-----------|---------------|---------|
-| `cookbook/` | Cookbook routes need detailed procedures (>10 lines each) | Route procedure files |
+| `cookbook/` | Cookbook routes need procedures too long to read on every run | Route procedure files |
 | `prompts/` | Skill needs reusable prompt templates | Template files |
 | `tools/` | Skill needs executable scripts | TypeScript with Bun (preferred), bash, python scripts |
 | `templates/` | Skill generates files from boilerplate | Template files |
@@ -203,7 +220,7 @@ Create only when content justifies a separate file:
 
 ### Rules
 - Do not create empty directories
-- Do not create a directory for fewer than 3 files (inline instead)
+- A lone reference file sits beside SKILL.md instead of in a directory of its own; scripts always go in `tools/`
 - Keep references one level deep (no `workflows/sub/deep/file.md`)
 - File names should be descriptive: `detect-environment.md`, not `step1.md`
 
@@ -233,8 +250,10 @@ Create only when content justifies a separate file:
 
 - **Embedding full procedures in SKILL.md**: Leads to context bloat. Reference supporting files instead.
 - **Generic cookbook conditions**: `IF: user wants X` is untestable. Use observable conditions: `IF: Dockerfile exists`.
-- **Mixing agent instructions with human docs**: Agent needs rules and procedures, not explanations of why.
-- **Over-specifying allowed-tools**: Restricting tools too tightly causes skill failures. Only restrict when security matters.
+- **Stripping the reason off a constraint**: "Never push to `main`" reads as tidier than "Push to a branch — `main` deploys on every commit", but only the second tells the agent what to do about a hotfix.
+- **Scripting judgment work**: Numbered steps for a review or an analysis freeze one plan into every run. State what a good result contains and how to check it.
+- **Human docs in the body**: Background, changelog and usage tutorials belong in a README; the body is for what the agent needs while working.
+- **Treating `allowed-tools` as a restriction**: It pre-approves tools; it does not limit them. List what the skill routinely runs so it does not stall on prompts, and keep broad grants such as bare `Bash` for skills that need them — a checked-in skill grants itself that access on every machine that runs it.
 - **Putting trigger terms in the body**: The `description` field handles activation. Body instructions are for execution.
 - **Putting execution tactics in the description**: The description costs every session's context; the body costs nothing until invoked. By the time a tactic is needed, the body is loaded.
 - **Creating skills that duplicate built-in commands**: Check if Claude Code already handles it natively.

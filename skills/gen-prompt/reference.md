@@ -8,9 +8,9 @@ Generated prompts follow this structure. Include only what's needed.
 |---------|----------------|-----------|
 | **Purpose** | Always | Yes |
 | **Variables** | When prompt needs user input or configurable values | No |
-| **Instructions** | When prompt has rules, constraints, or focus areas | No |
-| **Workflow** | When prompt has sequential steps (3+ steps) | No |
-| **Output Contract** | Always | Yes |
+| **Instructions** | When prompt has context, constraints or priorities the agent would not infer | No |
+| **Workflow** | When order matters (steps that fail or do damage out of sequence) | No |
+| **Output Contract** | When the result has a required shape or partial results need handling | No |
 
 ### Purpose
 One-liner describing what the prompt does. Present in every generated prompt.
@@ -19,13 +19,13 @@ One-liner describing what the prompt does. Present in every generated prompt.
 User inputs the prompt accepts. Use `$ARGUMENTS` for all arguments or `$ARGUMENTS[N]`/`$N` for positional access.
 
 ### Instructions
-Rules, constraints, and focus areas. Each instruction should be actionable.
+Context, constraints and priorities the agent would not infer. Each constraint states its reason.
 
 ### Workflow
-Sequential steps to follow. Number the steps. Keep it concise — if steps need detailed sub-procedures, the idea is better suited as a skill.
+Order-dependent steps. Number them. For judgment work, describe the result and its check in Instructions instead. If steps need detailed sub-procedures, the idea is better suited as a skill.
 
 ### Output Contract
-Defines what the prompt produces on success and failure. Always present.
+Defines what the prompt produces. Include when the shape matters; `### On Failure` is optional and belongs where a partial result is plausible.
 
 ```markdown
 ## Output Contract
@@ -45,16 +45,18 @@ Saved prompts (`.claude/commands/<name>.md`) can include frontmatter. Display-on
 |-------|----------|-------------|
 | `description` | Recommended | What the prompt does and when to use it. |
 | `argument-hint` | No | Hint for expected arguments. e.g. `[project-path]`, `[filename]`. |
-| `allowed-tools` | No | Tools the prompt can use. Omit to allow all. |
+| `allowed-tools` | No | Tools pre-approved for the invoking turn (no permission prompt). Does not restrict other tools. |
+| `disallowed-tools` | No | Tools removed while the prompt is active. Use this to restrict. |
+| `arguments` | No | Named positional arguments for `$name` substitution. |
 | `disable-model-invocation` | No | `true` to prevent Claude from auto-invoking. |
 | `model` | No | Model to use. Omit to inherit. |
-| `effort` | No | Effort level override. Options: `low`, `medium`, `high`, `xhigh` (Opus 4.7+), `max`. |
+| `effort` | No | Effort level override. Options: `low`, `medium`, `high`, `xhigh`, `max`. |
 
 ### Notes
 
-- Saved prompts support the same frontmatter as skills, but most fields are unnecessary for simple prompts
+- Saved prompts support the same frontmatter as skills except `name` and `paths`, but most fields are unnecessary for simple prompts
 - `description` and `argument-hint` are the most commonly used
-- `allowed-tools` is useful when the prompt should be restricted (e.g., read-only prompts)
+- For a read-only prompt, restrict with `disallowed-tools` (e.g. `Write, Edit`); `allowed-tools` only pre-approves
 
 ## String Substitutions
 
@@ -65,7 +67,9 @@ Available in prompt content:
 | `$ARGUMENTS` | All arguments passed when invoking the prompt. |
 | `$ARGUMENTS[N]` | Access a specific argument by 0-based index. |
 | `$N` | Shorthand for `$ARGUMENTS[N]`. |
+| `$name` | Named argument declared in the `arguments` field. |
 | `${CLAUDE_SESSION_ID}` | Current session ID. |
+| `${CLAUDE_PROJECT_DIR}` | Project root. |
 
 ## Complexity Threshold
 

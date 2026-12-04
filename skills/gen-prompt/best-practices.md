@@ -28,31 +28,33 @@
 
 ### Rules
 - First sentence: what the prompt does (action-oriented)
-- Second part: when to use it with trigger terms
+- Second part: when to use it, stated as the user's intent
 - Maximum 1024 characters
 - Be specific, not generic
 
 ## Prompt Quality
 
 ### Core Principle
-Every line must be actionable. Prompts are consumed by an AI agent, not read by humans.
+The reader is a capable agent that has none of the author's context. A line earns its place by telling it something it could not work out alone.
 
 ### Writing Style
-- Use imperative mood: "Generate...", "Analyze...", "Check..."
-- Be specific about expected behavior
-- Define constraints clearly
-- Avoid vague instructions like "make it good" or "be thorough"
+- Say what is wanted and why, in plain statements. The purpose behind a request shapes the result more than a list of rules does.
+- Give each constraint its reason on the same line — the reason is what lets the agent handle a case the rule did not foresee
+- Describe the wanted outcome instead of listing prohibitions; a ban on a mistake the agent was not going to make can steer it toward it
+- Normal volume: capitals, "CRITICAL" and stacked "never" lines make current models over-apply a rule
 
 ### What to Include
-- Clear purpose statement
-- Specific rules and constraints
-- Expected output format (Output Contract)
+- What the result is for and who reads it
+- Project facts the agent cannot infer: paths, commands, conventions
+- Constraints with reasons
+- What done looks like and how to check it
 - Input handling (`$ARGUMENTS` when needed)
 
 ### What to Exclude
-- Explanatory text meant for human readers
-- Redundant restatements of the purpose
-- Generic advice that applies to everything
+- What a capable agent does unprompted, and general knowledge it already has (a list of common vulnerability classes, how to read a diff)
+- Generic boosters: "be thorough", "make it good", "think carefully"
+- Numbered steps for judgment work
+- Restatements of the purpose
 
 ## Content Structure
 
@@ -72,18 +74,20 @@ Purpose > Variables > Instructions > Workflow > Output Contract
 ```
 
 ### Section Weighing
-- **Most prompts**: Purpose + Instructions + Output Contract
+- **Most prompts**: Purpose + Instructions
 - **With input**: Add Variables
-- **With steps**: Add Workflow
+- **With order-dependent steps**: Add Workflow
+- **With a required result shape**: Add Output Contract
 - **Too complex?**: Suggest gen-skill
 
 ## Output Contract
 
 ### Rules
-- Always present
-- Must have `### On Success` and `### On Failure`
+- Include when the result has a required shape: it is parsed, pasted somewhere, compared across runs, or handed to another agent
+- Skip when a direct answer in chat is the goal — a contract there only adds ceremony to the reply
+- Lead with what the reader acts on (the verdict, the file written), then the support
+- Add `### On Failure` when a partial result is plausible and the reader needs to know what is missing
 - Format is flexible — whatever fits the prompt's domain
-- On Failure should state what went wrong and any partial output
 
 ## `$ARGUMENTS` Handling
 
@@ -104,5 +108,6 @@ Purpose > Variables > Instructions > Workflow > Output Contract
 - **Adding Cookbook sections**: Prompts don't have conditional branches. Use gen-skill for that.
 - **Creating supporting files**: Prompts are single-file. Use gen-skill for multi-file.
 - **Over-engineering**: A prompt is not a skill. Keep it focused and simple.
-- **Missing Output Contract**: Every prompt must define success/failure output.
+- **Output Contract by reflex**: A contract on a prompt whose answer is a plain reply adds boilerplate to every run. Add it when the shape matters.
+- **Listing what the agent already knows**: A checklist of generic review points displaces the two project-specific things the user actually cares about.
 - **Adding frontmatter to display-only prompts**: Only saved prompts get frontmatter.

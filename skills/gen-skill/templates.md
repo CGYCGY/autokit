@@ -5,7 +5,7 @@
 ```markdown
 ---
 name: skill-name
-description: Does X. Use when user asks to "do X", "run X".
+description: Does X. Use when the user wants X done.
 user-invocable: true
 ---
 
@@ -21,7 +21,7 @@ One-liner description of what this skill does.
 ```markdown
 ---
 name: skill-name
-description: Does X with Y. Use when user asks to "do X", "run X", "configure Y".
+description: Does X with Y. Use when the user wants X done or Y configured.
 allowed-tools: Bash, Read, Write
 user-invocable: true
 ---
@@ -39,10 +39,13 @@ CONFIG_FILE: path/to/config
 
 ## Instructions
 
-- Rule 1
-- Rule 2
+- Project fact the agent could not infer
+- Constraint — the reason it exists
+- What done looks like, and the check that shows it
 
 ## Workflow
+
+Include only when order matters; delete for judgment work.
 
 1. Step one
 2. Step two
@@ -61,7 +64,7 @@ Use when the skill is a thin router over executable scripts, with no per-tool br
 ```markdown
 ---
 name: skill-name
-description: <what it does> during development. Use when user says "<trigger>", "/skill-name <input>".
+description: <what it does> during development. Use when the user wants <intent>.
 argument-hint: <input> [--tool <name>]
 allowed-tools: Bash, Read, Write
 user-invocable: true
@@ -113,7 +116,7 @@ Use when tools are invoked from sequential phases. Include a `.gitignore` (see S
 ```markdown
 ---
 name: skill-name
-description: <what it does>. Use when user says "<trigger>".
+description: <what it does>. Use when the user wants <intent>.
 allowed-tools: Bash, Read, Write
 user-invocable: true
 ---
@@ -186,10 +189,9 @@ __pycache__/
 ```markdown
 ---
 name: skill-name
-description: Does X, Y, Z with multiple modes. Use when user asks to "do X", "run Y", "configure Z".
+description: Does X, Y, Z with multiple modes. Use when the user wants X, Y or Z.
 argument-hint: <input> [--mode a|b|c] [--output path]
 allowed-tools: Read, Write, Bash, Glob, Grep
-context: fork
 user-invocable: true
 ---
 
@@ -210,8 +212,8 @@ USER_INPUT: $ARGUMENTS
 ## Instructions
 
 ### Category Rules
-- Rule 1
-- Rule 2
+- Constraint — the reason it exists
+- Project fact the agent could not infer
 
 ## Workflow
 

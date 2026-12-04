@@ -1,9 +1,8 @@
 ---
 name: gen-agent
 description: Creates, generates, and updates Claude Code agents from user ideas. Use when user asks to "create agent", "generate agent", "new agent", "update agent", "modify agent", or describes an agent idea.
-argument-hint: [--file | --simple | --output] <agent idea or update description>
+argument-hint: [--file | --output] <agent idea or update description>
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
-context: fork
 user-invocable: true
 ---
 
@@ -31,10 +30,21 @@ USER_INPUT: $ARGUMENTS
 
 ### Agent vs Skill Awareness
 
-- Agents define *who the agent is* (system prompt), not *what steps to follow* (task instructions)
-- Agent body should read as a role/personality: "You are a...", "Focus on...", "When analyzing..."
+- The agent body is a system prompt: the standing brief for every task the agent is handed. The task itself arrives with the delegation, so the body holds what stays true across tasks, not steps for one of them.
 - Do not write agent body as procedural steps — that is a skill pattern
 - If user's idea is better suited as a skill, suggest using gen-skill instead
+
+### Writing the Body
+
+A subagent starts cold: it sees this prompt, the delegation message, the project's CLAUDE.md files and a git status snapshot — not the conversation that led to it, and not the main Claude Code system prompt. Write what it needs to do the domain's work well from that position:
+
+- One line of role to set focus is enough. Identity is not a substitute for context.
+- What good work looks like in this domain and project: what matters most, what is out of scope
+- Project facts it cannot infer and CLAUDE.md does not already state: where things live, conventions, commands
+- Constraints, each with its reason, so it can handle a case the rule did not foresee
+- What to send back (Output Contract)
+
+Leave out generic virtues ("be thorough", "provide actionable feedback") and checklists of what any competent reviewer or debugger does unprompted. Write at normal volume — capitals and "CRITICAL" markers make current models over-apply a rule.
 
 ### Size Constraint
 
@@ -43,7 +53,8 @@ Generated agent file must stay under 500 lines. If content exceeds this, move de
 ### Description Writing
 
 - Format: `<what the agent does>. <when to delegate to it>.`
-- Include delegation trigger terms Claude would recognize
+- Describe the situation that calls for it ("Use after a schema migration is written, before it is committed")
+- Add "use proactively" only when the user wants it to run without being asked. It is the documented way to encourage unprompted delegation, and each delegation pays a cold start.
 - Max 1024 characters
 - Be specific, not generic
 
@@ -51,8 +62,8 @@ Generated agent file must stay under 500 lines. If content exceeds this, move de
 
 Evaluate the user's idea and include only relevant sections:
 
-- **Instructions**: When agent has rules, focus areas, priorities, domain constraints
-- **Output Contract**: Always include — defines success/failure response format
+- **Instructions**: When agent has priorities, project facts or constraints it would not infer
+- **Output Contract**: Always include — the caller sees only the agent's final message, so the body must say what that message contains
 - **Workflow**: Rare — only when agent always follows a fixed process regardless of task
 
 ### Subsection Formatting
@@ -64,22 +75,24 @@ Evaluate the user's idea and include only relevant sections:
 
 - Do not write agent body as sequential task steps (that is a skill)
 - Do not add activation/trigger sections in the body (frontmatter handles this)
-- Do not include explanatory text meant for human readers (optimize for agent execution)
+- Do not write human-facing documentation in the body. A constraint's reason is not documentation — it stays.
+- Do not fill Instructions with what the agent would do anyway
 - Do not duplicate what the description already says
 
 ## Workflow
 
 ### Phase 1: Parse & Classify
 
-1. Parse user arguments for agent idea and flags (`--file`, `--simple`, `--output`)
+1. Parse user arguments for agent idea and flags (`--file`, `--output`)
 2. Determine operation: create or update
 3. For updates: read existing `.claude/agents/<agent-name>.md`
 4. Scan recent conversation for context the user implicitly references:
    - Phrases like "what we discussed", "as before", "the same way", "what i said earlier" → look back through prior turns
    - Look for: role/domain framing, delegation triggers, tool-access constraints, things the user explicitly rejected, output-format preferences
-   - Treat anything found as a HARD constraint on the generated agent
+   - Treat anything found as a requirement of the generated agent — the user already decided it
 5. If idea is still vague after the conversation scan, ask user to clarify each missing dimension explicitly:
    - **Role**: what is the agent's area of expertise?
+   - **What matters**: what does good work look like here — priorities, project conventions, things to leave alone?
    - **Delegation triggers**: when should Claude delegate to it?
    - **Capabilities**: read-only, or also makes changes?
    - **Output**: findings, fixes, reports, or something else?
@@ -97,8 +110,8 @@ Evaluate the user's idea and include only relevant sections:
 
 Based on the user's idea, determine which sections to include:
 
-1. Compose system prompt body (role, personality, focus areas)
-2. Analyze idea for rules/constraints -> Instructions
+1. Compose system prompt body (one-line role, then the context a cold-started agent needs)
+2. Analyze idea for constraints and project facts, each with its reason -> Instructions
 3. Define Output Contract (always included)
 4. Analyze idea for fixed sequential process -> Workflow (rare)
 5. Estimate line count; plan supporting files in `.claude/agents/<agent-name>/` if > 500 lines
@@ -106,7 +119,7 @@ Based on the user's idea, determine which sections to include:
 ### Phase 4: Generate Agent
 
 1. Compose YAML frontmatter (`name`, `description`, and relevant optional fields from `reference.md`)
-2. Write system prompt body (role definition, behavioral guidelines)
+2. Write system prompt body per Writing the Body
 3. Write included sections based on Phase 3 weighing
 4. Create supporting files in `.claude/agents/<agent-name>/` directory if needed (only when > 500 lines)
 5. Apply output mode (`--file` or `--output`)
@@ -164,8 +177,8 @@ Based on the user's idea, determine which sections to include:
 
 ## Key Principles
 
-1. **System Prompt, Not Task Steps**: Agent body defines who the agent is, not what to do
-2. **Output Contract Always**: Every agent must define success and failure responses
-3. **Context Efficiency**: Every line must be actionable or provide decision-making value
-4. **Progressive Loading**: Keep AGENT.md small, reference supporting files for detailed content
+1. **Standing Brief, Not Task Steps**: The body holds what is true for every task; the task comes with the delegation
+2. **Context Over Identity**: A cold-started agent needs project facts and priorities more than a persona
+3. **Output Contract Always**: The caller sees only the final message, so define it
+4. **Reasons With Constraints**: Every constraint carries its reason
 5. **One Agent = One Role**: Each agent should specialize in one domain

@@ -37,24 +37,23 @@
 ## Description Validation
 
 - [ ] First sentence describes what the skill does (action verb)
-- [ ] Second part describes when to use it with trigger terms
+- [ ] Second part states when to use it, as the user's intent
 - [ ] No execution tactics, warnings, or how-to (trigger-matching only — tactics live in the body)
 - [ ] 1-3 sentences; under 1024 characters total
-- [ ] Includes relevant trigger phrases: "Use when user asks to..."
 - [ ] Specific, not generic ("Runs Go tests with coverage" not "Tests code")
 - [ ] Does not simply repeat the skill name
-- [ ] Trigger terms cover common variations (create/generate/make/build)
+- [ ] Quoted phrases are ones the user really says, not padded synonyms
 
 ## Optional Fields Validation
 
 ### allowed-tools
-- [ ] Only specified if restriction is necessary
+- [ ] Lists the tools the skill routinely uses, so it does not stall on permission prompts
 - [ ] All listed tools are valid Claude Code tool names
-- [ ] Not overly restrictive (does not prevent skill from functioning)
+- [ ] Not used as a restriction (it pre-approves; `disallowed-tools` restricts)
 
 ### context
-- [ ] Set to `fork` for complex, multi-step skills
-- [ ] Omitted for simple, quick skills (uses default shared context)
+- [ ] `fork` only for self-contained work — a fork starts without the conversation history
+- [ ] Omitted when the skill reads earlier turns or may need to ask the user something
 
 ### agent
 - [ ] Only set when `context: fork` is present
@@ -62,7 +61,7 @@
 - [ ] `general-purpose` or omitted for skills that write files
 
 ### effort
-- [ ] Valid value: `low`, `medium`, `high`, `xhigh` (Opus 4.7+), or `max`
+- [ ] Valid value: `low`, `medium`, `high`, `xhigh`, or `max`
 
 ### user-invocable
 - [ ] `true` if user should trigger via `/skill-name`
@@ -98,15 +97,18 @@
 - [ ] Most skills don't need flags — only present when skill parses arguments
 
 ### Instructions (if present)
-- [ ] Each instruction is actionable (a rule, not an explanation)
-- [ ] No human-oriented explanatory text
+- [ ] Each constraint states its reason
+- [ ] No line restates what a capable agent does unprompted
+- [ ] No capitals or "CRITICAL" markers used for emphasis
+- [ ] No human-facing documentation (background, changelog, tutorial)
 - [ ] Subsection formatting is consistent (all `- **Bold**:` or all `###`)
 
 ### Workflow (if present)
+- [ ] Present because order matters, not to script judgment work
 - [ ] Phases are numbered sequentially
 - [ ] Each phase has a clear outcome
 - [ ] References to supporting files use: `**Read:** \`path/to/file.md\``
-- [ ] Phase descriptions are 2-5 lines (detailed content in supporting files)
+- [ ] Detail needed only inside one phase lives in that phase's supporting file
 
 ### Cookbook (if present)
 - [ ] Every route follows IF-THEN-EXAMPLES format
@@ -122,7 +124,7 @@
 ### Supporting Files
 - [ ] All referenced files actually exist
 - [ ] No empty directories created
-- [ ] No directory with fewer than 3 files (inline instead)
+- [ ] No directory holding a single reference file (place it beside SKILL.md; `tools/` excepted)
 - [ ] File references are one level deep (no nested subdirectories)
 - [ ] File names are descriptive (`detect-environment.md`, not `step1.md`)
 
@@ -134,9 +136,9 @@
 
 ## Size & Progressive Loading Validation
 
-- [ ] SKILL.md targets 80-120 lines (hard max 500)
-- [ ] No code block, interface definition, or table > 5 lines inlined in SKILL.md
-- [ ] Reference content (type defs, lookup tables, full examples) is in supporting files
+- [ ] SKILL.md under 500 lines
+- [ ] Everything inline is needed on every invocation
+- [ ] Content only some phases or routes need (type defs, lookup tables, full examples) is in supporting files
 - [ ] Supporting files are referenced with `**Read:** \`path/to/file\``
 - [ ] Supporting directories match content type (reference/, workflows/, templates/ — not all in one folder)
 
@@ -158,11 +160,13 @@ Stop and fix if any of these are true:
 - SKILL.md exceeds 500 lines with no supporting files
 - Variables are listed but never referenced in workflow/instructions
 - Multiple unrelated capabilities crammed into one skill
-- Trigger terms missing from description
+- Description does not say when the skill applies
+- A constraint with no reason beside it
+- Numbered steps scripting work that is a judgment call
 - Tabs used anywhere in YAML frontmatter
 - Supporting files referenced but not created
 - Empty directories exist in the skill folder
 - Real config file (`.env`, `config.json`) committed instead of its `*.example` form
 - `agent: Plan` used but skill writes files
 - All supporting files dumped into a single directory type (should match content type)
-- SKILL.md has inlined code blocks, tables, or interfaces > 5 lines (move to supporting files)
+- SKILL.md inlines long reference material that only some routes read

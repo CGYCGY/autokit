@@ -3,7 +3,6 @@ name: gen-prompt
 description: Structures user ideas into well-formatted prompts following a fixed standard. Use when user asks to "create prompt", "generate prompt", "write a prompt", "make a command", or wants to structure a one-time or reusable prompt.
 argument-hint: [--save <name> | --output] <prompt idea>
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
-context: fork
 user-invocable: true
 ---
 
@@ -39,16 +38,28 @@ Every generated prompt follows this section structure (include only what's neede
 
 - **Purpose**: Always. One-liner describing what this prompt does.
 - **Variables**: When the prompt needs user input or references configurable values.
-- **Instructions**: When the prompt has rules, constraints, or focus areas.
-- **Workflow**: When the prompt has sequential steps to follow.
-- **Output Contract**: Always. Defines success and failure output.
+- **Instructions**: When the prompt has context, constraints or priorities the agent would not infer.
+- **Workflow**: When order matters — steps that fail or do damage out of sequence.
+- **Output Contract**: When the shape of the result matters (it is parsed, pasted elsewhere, or compared across runs) or when a partial result needs handling.
 
 ### Section Weighing
 
-- Most prompts need: Purpose + Instructions + Output Contract
+- Most prompts need: Purpose + Instructions
 - Add Variables when prompt takes `$ARGUMENTS` or references paths
-- Add Workflow when prompt has a clear sequential process (3+ steps)
+- Add Workflow only for order-dependent work. For judgment work (review, analysis, writing) say what a good result contains and how to check it; the agent's own plan beats a script.
+- Add Output Contract when the result has a required shape. Leave it out when a plain answer in chat is what the user wants.
 - If idea needs Cookbook, multiple execution paths, or supporting files — suggest gen-skill instead
+
+### Writing the Body
+
+The reader is a capable agent with none of the author's context. Spend lines on what it cannot work out for itself:
+
+- What the result is for and who reads it — this decides depth and tone better than any format rule
+- Project facts: paths, commands, conventions
+- Constraints, each with its reason on the same line, so a case the rule did not foresee is still handled sensibly
+- What done looks like and how to check it
+
+Leave out what the agent does anyway and general knowledge it already has: a security review prompt does not need a list of vulnerability classes. Write at normal volume — capitals and "CRITICAL" markers make current models over-apply a rule.
 
 ### Size Constraint
 
@@ -57,7 +68,7 @@ Generated prompts must stay under 500 lines. Single file only, no supporting dir
 ### Description Writing (Saved Prompts Only)
 
 - Format: `<What it does>. <When to use it>.`
-- Include trigger terms
+- State when it applies as the user's intent; skip synonym lists
 - Max 1024 characters
 
 ### `$ARGUMENTS` Handling
@@ -99,23 +110,23 @@ Based on the user's idea, determine which sections to include:
 
 1. Purpose (always)
 2. Analyze idea for user input needs -> Variables
-3. Analyze idea for rules/constraints -> Instructions
-4. Analyze idea for sequential steps -> Workflow
-5. Output Contract (always)
+3. Analyze idea for context and constraints, each with its reason -> Instructions
+4. Analyze idea for order-dependent steps -> Workflow
+5. Decide whether the result needs a fixed shape -> Output Contract
 6. Estimate line count; if > 500, suggest gen-skill instead
 
 ### Phase 4: Generate Prompt
 
 1. If saved: compose frontmatter (`description`, optionally `argument-hint`)
 2. Write Purpose section
-3. Write included sections based on Phase 3 weighing
+3. Write included sections per Writing the Body
 4. Apply output mode (`--save` or `--output`)
 
 ### Phase 5: Validate
 
 1. Run through `validation-checklist.md` checks
 2. Verify line count under 500
-3. Verify Output Contract is present
+3. Verify Output Contract is present if the result has a required shape
 4. Verify single file, no supporting directories
 5. If saved: confirm file location with user
 6. If saved: suggest testing — "Try invoking with: `/<name> <test input>`"

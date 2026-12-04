@@ -1,6 +1,8 @@
 # Skill Generation Examples
 
-## Example 1: Simple Skill (No Variables, No Flags)
+These show the shape of a good result, not text to copy. Match section choice and depth to the idea in front of you.
+
+## Example 1: Simple Skill (No Variables, No Workflow)
 
 **User request:** "Create a skill that formats JSON files"
 
@@ -9,7 +11,7 @@
 ```markdown
 ---
 name: json-formatter
-description: Formats JSON files with consistent indentation and sorting. Use when user asks to "format json", "prettify json", "fix json formatting", or "indent json".
+description: Formats JSON and JSONC files with consistent indentation and key order. Use when the user wants JSON files formatted, prettified or normalised.
 allowed-tools: Read, Write, Bash, Glob
 user-invocable: true
 ---
@@ -18,38 +20,28 @@ user-invocable: true
 
 ## Purpose
 
-Format JSON files with consistent 2-space indentation and sorted keys.
+Format JSON files to the project's canonical form: 2-space indent, sorted keys, trailing newline.
 
 ## Instructions
 
-- Detect JSON files by extension (`.json`, `.jsonc`)
-- Preserve comments in `.jsonc` files
-- Sort keys alphabetically at all nesting levels
-- Use 2-space indentation
-- Ensure trailing newline
-
-## Workflow
-
-1. Find JSON files in working directory (or specified path)
-2. Read each file
-3. Parse, sort keys, re-indent with 2 spaces
-4. Write formatted output back to the file
-5. Report which files were formatted
+- Sort keys at every nesting level — diffs stay small when two people add keys to the same object.
+- Keep comments in `.jsonc` files. A plain JSON parser drops them, so use a comment-preserving one.
+- Leave lockfiles and other generated JSON alone — their own tools rewrite them, and the churn buries real changes in a diff.
+- A file that fails to parse is reported, never rewritten.
 
 ## Report
 
-- List files formatted with before/after line counts
-- Flag any files that failed to parse
+- Files changed, and files skipped with the reason
 ```
 
 **Why this works:**
-- No Variables section — skill doesn't need configurable options or user arguments
-- No Cookbook — single execution path
-- Simple, focused, one capability
+- No Workflow — find, read, parse, write is what the agent does anyway; scripting it adds nothing
+- Every rule carries the reason, so the agent can decide an unlisted case (a generated `.json` it has not seen before)
+- The description names the intent once instead of listing synonyms
 
 ---
 
-## Example 2: Skill with Internal Variables (No Flags)
+## Example 2: Skill with a Tool and an Order-Dependent Workflow
 
 **User request:** "Create a skill that sets up Cloudflare DNS records for a project"
 
@@ -58,7 +50,7 @@ Format JSON files with consistent 2-space indentation and sorted keys.
 ```markdown
 ---
 name: dns-setup
-description: Creates Cloudflare DNS records for project domains. Use when user asks to "setup dns", "add dns record", "configure cloudflare", or "point domain".
+description: Creates Cloudflare DNS records for project domains. Use when the user wants a DNS record added or changed, or a domain pointed at a deployment.
 allowed-tools: Bash, Read, Write
 user-invocable: true
 ---
@@ -76,29 +68,37 @@ CONFIG_FILE: deploy/.env.deploy
 
 ## Instructions
 
-- Always read CONFIG_FILE first to check for existing CLOUDFLARE_ZONE_ID and DOMAIN
-- If zone ID is missing, ask user for the Cloudflare zone
-- Validate domain format before creating records
-- Default record type is CNAME unless user specifies otherwise
+- CLOUDFLARE_ZONE_ID and DOMAIN live in CONFIG_FILE. If the zone ID is missing, ask the user — a guessed zone creates the record under the wrong domain.
+- Default to CNAME; use an A record only when the target is an IP address.
+- A record is live the moment it is created, so show type, name and target and get a yes first.
+
+## Tools
+
+### create-record
+- **Run:** `bash ${SKILL_TOOLS}/create-record.sh "$TYPE" "$SUBDOMAIN" "$TARGET"`
+- **Args:** `type (str, required)`, `subdomain (str, required)`, `target (str, required)`
+- **Does:** Creates one DNS record in the configured zone.
+- **Triggers:** "add a record", "point the domain"
 
 ## Workflow
 
-1. Read CONFIG_FILE for existing configuration
-2. Ask user for subdomain and target if not provided
-3. Run `bash ${SKILL_TOOLS}/create-record.sh <type> <subdomain> <target>`
-4. Verify record was created
-5. Update CONFIG_FILE with new DOMAIN value
+Order matters: config is read before anything is created, and written back only once the record resolves.
+
+1. Read CONFIG_FILE
+2. Run `create-record`
+3. Confirm the record resolves: `dig +short <name>` returns the target
+4. Write the new DOMAIN value to CONFIG_FILE
 
 ## Report
 
-- Show created DNS record details (type, name, target)
-- Confirm domain is resolvable
+- The record created (type, name, target) and the `dig` result
 ```
 
 **Why this works:**
-- Variables section has internal paths the skill references — not user flags
-- No `$ARGUMENTS` or flags — skill gathers input conversationally
-- Follows the same pattern as `coolify-setup`
+- Workflow is justified: updating config before the record resolves would leave the project pointing at a dead name
+- Step 3 gives the agent a concrete check for "done"
+- The command lives once in Tools; the Workflow refers to it by name
+- Variables are internal paths, not user flags — the skill gathers input conversationally
 
 ---
 
@@ -111,10 +111,9 @@ CONFIG_FILE: deploy/.env.deploy
 ```markdown
 ---
 name: api-docs
-description: Generates API documentation from code annotations. Supports OpenAPI/REST, GraphQL, and gRPC. Outputs Markdown, HTML, or JSON. Use when user asks to "generate api docs", "document api", "create api reference", "export openapi spec".
+description: Generates API documentation from OpenAPI, GraphQL or gRPC definitions as Markdown, HTML or JSON. Use when the user wants API docs or an API reference generated or exported.
 argument-hint: [--type openapi|graphql|grpc] [--format md|html|json]
 allowed-tools: Read, Write, Bash, Glob, Grep
-context: fork
 user-invocable: true
 ---
 
@@ -122,7 +121,7 @@ user-invocable: true
 
 ## Purpose
 
-Extract API definitions from source code and generate formatted documentation.
+Extract API definitions from source and generate formatted documentation under `docs/api/`.
 
 ## Variables
 
@@ -134,79 +133,46 @@ USER_INPUT: $ARGUMENTS
 
 ## Instructions
 
-### Detection Priority
-1. Check for `openapi.yaml` / `swagger.json` -> OpenAPI
-2. Check for `*.graphql` / `schema.graphql` -> GraphQL
-3. Check for `*.proto` files -> gRPC
-4. If multiple found, ask user which to document
-5. If none found, scan code comments for annotations
-
-### Output Rules
-- Markdown: Write to `docs/api/`
-- HTML: Generate via template, write to `docs/api/`
-- JSON: Write OpenAPI/AsyncAPI spec to `docs/api/spec.json`
-
-## Workflow
-
-### Phase 1: Detect API Type
-**Read:** `workflows/detect-api.md`
-
-1. Scan project for API definition files
-2. Identify API type or ask user
-3. Load appropriate extractor
-
-### Phase 2: Extract Definitions
-**Read:** `workflows/extract-definitions.md`
-
-1. Parse API definitions (routes, types, fields)
-2. Extract descriptions from comments/annotations
-3. Build internal representation
-
-### Phase 3: Generate Documentation
-**Read:** `workflows/generate-docs.md`
-
-1. Apply output format template
-2. Generate documentation files
-3. Report output location
+- The definition files are the source of truth. Document what they declare; where a comment disagrees with the definition, follow the definition and list the mismatch in the report.
+- If more than one API type is present and `--type` is not set, ask which to document — merging them produces a reference nobody can navigate.
+- `docs/api/` is generated output: overwrite it freely, and never hand-edit files there.
+- Done means every public endpoint, type or service in the definitions appears in the output. Count both sides and compare.
 
 ## Cookbook
 
 ### OpenAPI / REST
-- **IF:** OpenAPI spec found or `--type openapi`
-- **THEN:** Parse spec, generate endpoint documentation
-- **EXAMPLES:** "document rest api", "generate openapi docs"
+- **IF:** `openapi.yaml` or `swagger.json` exists, or `--type openapi`
+- **THEN:** **Read:** `cookbook/openapi.md`
+- **EXAMPLES:** "document the REST API"
 
 ### GraphQL
-- **IF:** GraphQL schema found or `--type graphql`
-- **THEN:** Parse schema, generate type and query documentation
-- **EXAMPLES:** "document graphql api", "generate schema docs"
+- **IF:** `*.graphql` schema files exist, or `--type graphql`
+- **THEN:** **Read:** `cookbook/graphql.md`
+- **EXAMPLES:** "generate schema docs"
 
 ### gRPC
-- **IF:** Proto files found or `--type grpc`
-- **THEN:** Parse proto definitions, generate service documentation
-- **EXAMPLES:** "document grpc services", "generate proto docs"
+- **IF:** `*.proto` files exist, or `--type grpc`
+- **THEN:** **Read:** `cookbook/grpc.md`
+- **EXAMPLES:** "document the proto services"
 
 ## Supporting Files
 
-- `workflows/detect-api.md` - API type detection logic
-- `workflows/extract-definitions.md` - Definition extraction procedures
-- `workflows/generate-docs.md` - Documentation generation with format templates
-- `templates/markdown.template.md` - Markdown output template
-- `templates/html.template.md` - HTML output template
-- `templates/endpoint.template.md` - Per-endpoint template
+- `cookbook/openapi.md`, `cookbook/graphql.md`, `cookbook/grpc.md` - Per-type extraction details
+- `templates/markdown.template.md`, `templates/html.template.md` - Output templates
 
 ## Report
 
-- Show generated file structure (tree format)
-- Confirm output location
-- Summarize endpoints/types documented
+- Generated file tree and location
+- Counts: items in the definitions vs items documented
+- Comment/definition mismatches found
 ```
 
 **Why this works:**
-- Flags are justified — multiple output modes the user controls via slash command
-- SKILL.md stays concise by referencing workflows for detailed procedures
-- Supporting directories (`workflows/`, `templates/`) are justified (3+ files each)
-- Complex logic lives in referenced files, not inline
+- Flags are justified — the user picks between real modes
+- Cookbook, not Workflow: the work branches by API type, and within a branch the agent can plan its own extraction
+- Per-type detail sits in `cookbook/` because any one run reads only one of the three files
+- "Done" is a count the agent can verify, not "generate documentation"
+- No `context: fork` — the skill may need to ask which API type to document
 
 ---
 
@@ -222,18 +188,17 @@ USER_INPUT: $ARGUMENTS
 
 **What changes and what doesn't:**
 
-- **Frontmatter `description`**: Update to include "YAML" and new trigger terms ("format yaml")
-- **Instructions**: Add `.yaml`/`.yml` to file extension detection, update comment preservation rule
-- **Workflow**: No change — the steps are generic enough to handle both formats
-- **Purpose**: May update if the one-liner no longer covers the expanded scope
+- **Frontmatter `description`**: Widen the intent to cover YAML
+- **Purpose**: Update if the one-liner no longer covers the expanded scope
+- **Instructions**: Add what differs for YAML (comment handling, anchors), each with its reason
 - **Everything else**: Untouched
 
 **Update rules:**
-- Always read existing file before modifying
+- Read the existing file before modifying
 - Only change what the user asked for — don't restructure or "improve" other sections
-- Update frontmatter `description` trigger terms when scope changes
-- If adding a new capability creates a new execution path, add a Cookbook route
-- If adding a new capability needs new config, add to Variables
+- Update frontmatter `description` when scope changes
+- If the new capability creates a new execution path, add a Cookbook route
+- If it needs new config, add to Variables
 
 ---
 
@@ -255,29 +220,23 @@ When the skill needs to interact with existing project structure:
 
 ### Handling Vague Requests
 
-When user's idea is too vague to generate a quality skill:
+When the user's idea is too vague to generate a quality skill, ask about:
 
-**Ask for clarification on:**
 1. **Purpose**: "What specific problem does this skill solve?"
-2. **Triggers**: "What would you say to invoke this skill?"
+2. **When**: "In what situation should it kick in?"
 3. **Inputs**: "What information does the skill need from you?"
 4. **Outputs**: "What should the skill produce? Files, terminal output, both?"
-5. **Modes**: "Does it need different modes or just one way to run?"
+5. **Done**: "How would you check that it worked?"
 
-**Do not generate until at least purpose and triggers are clear.**
+Do not generate until at least purpose and when-to-use are clear.
 
 ### Multi-Skill Composition
 
-When a skill should invoke another skill:
+When a skill should hand off to another skill:
 
 ```markdown
-## Workflow
+## Report
 
-### Phase 3: Post-Generation
-1. Offer to invoke related skill:
-   ```
-   Skill generated successfully!
-   Would you like to also generate a testing skill for this? (y/n)
-   ```
-2. If yes: invoke `testing-generator` skill
+- Summarize what was generated
+- Offer the `testing-generator` skill as a follow-up
 ```

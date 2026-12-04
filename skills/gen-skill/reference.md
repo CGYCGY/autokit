@@ -1,29 +1,45 @@
 # Skill Reference
 
+Checked against https://code.claude.com/docs/en/skills.md on 2026-12-04. Re-check there before relying on a field not listed here.
+
 ## Frontmatter Fields
 
-All fields are optional. Only `description` is recommended.
+All fields are optional. Only `description` is recommended. A field name must match exactly: Claude Code ignores an unrecognised field without reporting an error, so a typo fails silently. Frontmatter is read only when `---` is the file's first line.
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `name` | string | directory name | Display name, becomes `/slash-command`. Lowercase, numbers, hyphens only (max 64 chars). |
-| `description` | string | first paragraph of content | What the skill does and when to use it. Claude uses this to decide when to load it. |
-| `argument-hint` | string | — | Hint shown during autocomplete. e.g. `[issue-number]`, `[filename] [format]`. |
-| `disable-model-invocation` | boolean | `false` | `true` = only user can invoke. Prevents Claude from auto-loading. |
-| `user-invocable` | boolean | `true` | `false` = hidden from `/` menu. Only Claude can invoke. |
-| `allowed-tools` | string/array | all tools | Tools Claude can use without asking permission when skill is active. |
-| `model` | string | inherit | Model to use when skill is active. e.g. `sonnet`, `opus`, `haiku`, or full model ID. |
-| `effort` | string | inherit from session | Effort level override. Options: `low`, `medium`, `high`, `xhigh` (Opus 4.7+), `max`. |
-| `context` | string | — | Set to `fork` to run in a forked subagent context. |
-| `agent` | string | `general-purpose` | Subagent type when `context: fork` is set. Built-in: `Explore`, `Plan`, `general-purpose`, or custom from `.claude/agents/`. |
-| `hooks` | object | — | Hooks scoped to skill lifecycle. Supported types: `PreToolUse`, `PostToolUse`, `Stop`. |
+| Field | Default | Description |
+|-------|---------|-------------|
+| `name` | directory name | Command name shown in the `/` menu. Lowercase, numbers, hyphens. |
+| `description` | first non-empty line of content | What the skill does and when to use it. Claude uses this to decide when to apply the skill. Put the key use case first: `description` plus `when_to_use` is truncated at 1,536 characters in the skill listing. |
+| `when_to_use` | — | Extra context for when to invoke the skill, such as trigger phrases or example requests. Appended to `description` in the listing and counts toward the same 1,536-character cap. Note the underscores. |
+| `argument-hint` | — | Hint shown during autocomplete. e.g. `[issue-number]`, `[filename] [format]`. |
+| `arguments` | — | Named positional arguments for `$name` substitution. Space-separated string or YAML list; names map to positions in order. |
+| `disable-model-invocation` | `false` | `true` = only the user can invoke it with `/name`. Also stops it being preloaded into subagents. |
+| `user-invocable` | `true` | `false` = hidden from the `/` menu and not runnable by typing `/name`; only Claude invokes it. |
+| `allowed-tools` | — | Tools Claude may use without a permission prompt during the turn that invokes the skill. A pre-approval, not a restriction: every other tool stays callable under normal permissions. Space- or comma-separated string, or YAML list; accepts rules such as `Bash(git add *)`. |
+| `disallowed-tools` | — | Tools removed from Claude's pool while the skill is active. This is the field that restricts. Same formats as `allowed-tools`. |
+| `model` | session model | Model for the turn when the skill is run with `/name`. Accepts `/model` values or `inherit`. When Claude invokes the skill itself, the session keeps its model. With `context: fork`, sets the fork's model. |
+| `effort` | session effort | Effort for the rest of the current turn: `low`, `medium`, `high`, `xhigh`, `max` (available levels depend on the model). With `context: fork`, sets the fork's effort. |
+| `context` | — | Set to `fork` to run the skill as a subagent. See below. |
+| `agent` | `general-purpose` | Subagent type when `context: fork` is set. Built-in: `Explore`, `Plan`, `general-purpose`, or a custom agent from `.claude/agents/`. |
+| `background` | `true` | Only with `context: fork`. `false` = wait for the fork's result in the invoking turn instead of running it in the background. |
+| `hooks` | — | Hooks scoped to the skill, as a YAML map keyed by event name (`PreToolUse`, `PostToolUse`, `Stop`). |
+| `paths` | — | Glob patterns for files that activate the skill. Comma-separated string or YAML list, relative to the primary working directory. |
+| `shell` | `bash` | Shell for `` !`command` `` injection blocks: `bash` or `powershell`. |
+| `metadata` | — | Free-form YAML map for your own tooling. Claude Code does not act on it. |
+| `license`, `compatibility` | — | Agent Skills spec fields. Accepted, not acted on. |
 
 ### Notes
 
-- `agent` only takes effect when `context: fork` is set
-- `Plan` agent is read-only (no Write/Edit tools) — use `general-purpose` if skill writes files
-- `allowed-tools` grants permission without user approval when skill is active
-- `effort` overrides the session effort level for this skill only
+- A command file in `.claude/commands/` accepts the same fields except `name` and `paths`
+- Outside Claude Code (claude.ai uploads, the Skills API) only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools` are allowed; any other field is a hard error. A skill meant to be portable stays within those.
+- Once a skill loads, its content stays in context for the following turns, so body length is a recurring cost
+
+### `context: fork`
+
+- The fork does not see the conversation history. The skill content is its whole task, so it has to stand on its own.
+- It needs an explicit task. A skill that is only guidelines gives the fork nothing to do and it returns without useful output.
+- It runs in the background by default, with the narrower tool set of background subagents and outside the session's checkpoints (`/rewind` will not undo its edits). Set `background: false` when the steps need the full tool set or the result is needed in the same turn.
+- `agent` only takes effect with `context: fork`. `Plan` and `Explore` are read-only and start without CLAUDE.md, so put everything the task needs in SKILL.md; use `general-purpose` when the skill writes files.
 
 ## String Substitutions
 
@@ -31,15 +47,19 @@ Available in skill content (the markdown body, not frontmatter):
 
 | Variable | Description |
 |----------|-------------|
-| `$ARGUMENTS` | All arguments passed when invoking the skill. If not present in content, arguments are appended as `ARGUMENTS: <value>`. |
-| `$ARGUMENTS[N]` | Access a specific argument by 0-based index. e.g. `$ARGUMENTS[0]` for the first argument. |
-| `$N` | Shorthand for `$ARGUMENTS[N]`. e.g. `$0` for first, `$1` for second. |
+| `$ARGUMENTS` | All arguments as typed. If no placeholder appears in the content, arguments are appended as `ARGUMENTS: <value>`. |
+| `$ARGUMENTS[N]`, `$N` | One argument by 0-based index (`$0` is the first). Shell-style quoting applies, so `"hello world"` is one argument. |
+| `$name` | Named argument declared in the `arguments` field. |
 | `${CLAUDE_SESSION_ID}` | Current session ID. Useful for logging or session-specific files. |
-| `${CLAUDE_SKILL_DIR}` | Directory containing the skill's SKILL.md. Use to reference bundled scripts or files regardless of working directory. |
+| `${CLAUDE_EFFORT}` | Current effort level. |
+| `${CLAUDE_SKILL_DIR}` | Directory containing the skill's SKILL.md. Use for bundled scripts and files regardless of working directory. Also substituted in Bash rules in `allowed-tools`. |
+| `${CLAUDE_PROJECT_DIR}` | Project root. Also substituted in Bash rules in `allowed-tools`. |
+| `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` | Plugin install directory and persistent data directory. Plugin skills only. |
+
+- A missing indexed argument (`$2` with one argument passed) stays in the content unchanged; a missing named argument becomes an empty string
+- To write a literal `$1` or `$ARGUMENTS` in prose, escape it: `\$1.00`
 
 ### `${CLAUDE_SKILL_DIR}` Usage
-
-Replaces the old `<absolute-path-to-this-skill>` pattern. Use it to reference files bundled with the skill:
 
 ```markdown
 ## Variables
