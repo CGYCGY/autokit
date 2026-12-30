@@ -1,59 +1,40 @@
 ---
 name: frontend-review
-description: Audits frontend code quality against a modular checklist. Use when user asks to "review frontend", "audit UI code", "check theme", "check dark mode", "review styling", or "frontend quality check".
+description: Audits a frontend's theme system against the house rules — semantic tokens only, one ThemeProvider, dark-mode contrast, Tailwind config alignment. Use when the user wants the theme, dark mode or styling of a React + Tailwind app reviewed.
 allowed-tools: Read, Grep, Glob, Bash
-user-invocable: true
 ---
 
 # Frontend Review
 
-## Purpose
+House rules for theming in React + Tailwind projects. Report each violation with `file:line`, grouped by severity.
 
-Modular audit of frontend code quality. Each category is a self-contained check file in `checks/`. Run all checks or a specific one.
+## Rules
 
-## Usage
+**One theme owner.** A single ThemeProvider, mounted above the router so login and error pages are themed too. No other component sets or toggles the theme, and none branches on dark/light inline.
 
-- `/frontend-review` — run all checks
-- `/frontend-review theme` — run only the theme check
+**The toggle sets both** `data-theme` on `<html>` and the `.dark` class; Tailwind needs the class, the CSS variables key off the attribute.
 
-## Available Checks
+**Semantic tokens only.** Component files contain no palette classes (`text-gray-500`, `bg-slate-900`, `border-red-200`, …) and no `dark:` prefix. Every colour is a CSS variable defined in one stylesheet under `:root` and `[data-theme="dark"], .dark`, and `theme.extend.colors` points at those variables (`hsl(var(--primary))`), never at hex or rgb.
 
-| Check | File | What it covers |
+| Need | Token |
+|---|---|
+| Text: primary / muted / brand | `text-foreground` / `text-muted-foreground` / `text-primary` |
+| Background: page / card / subtle | `bg-background` / `bg-card` / `bg-secondary` |
+| Border: divider / input | `border-border` / `border-input` |
+| Hover | `hover:bg-secondary`, `hover:text-foreground` |
+
+**Dark-mode contrast is WCAG AA**, checked from the HSL lightness of the dark tokens: `--foreground` and `--card-foreground` ≥ 85%, `--secondary-foreground` ≥ 80%, `--muted-foreground` ≥ 60%, `--border` ≥ 25% (so cards separate from the page). It usually fails on sidebar nav text, small uppercase section labels, card subtitles, placeholders and disabled states.
+
+**Config agrees in three places:**
+
+| ThemeProvider sets | `tailwind.config` `darkMode` | CSS selector |
 |---|---|---|
-| theme | `checks/theme.md` | Theme architecture, semantic tokens, dark mode contrast, config alignment |
+| `.dark` class | `["class"]` | `.dark` |
+| `data-theme` | `["selector", '[data-theme="dark"]']` | `[data-theme="dark"]` |
+| both (the house default) | `["class"]` | `[data-theme="dark"], .dark` |
 
-> New checks will be added as issues are discovered (accessibility, responsive, loading states, forms, performance, etc.)
+## Severity
 
-## Workflow
-
-1. **Determine scope**: if user specified a category, load only that check file. Otherwise load all `checks/*.md` files.
-2. **Discover project structure**: find CSS entry point, Tailwind config, component directories, and framework (React, Vue, etc.)
-3. **Run each check**: follow the "How to Check" steps in each check file. Use Grep/Glob to find violations.
-4. **Generate report**: output findings per category using the format below.
-
-## Report Format
-
-For each check category:
-
-```
-### [Category Name] — [PASS / X issues found]
-
-**Critical**
-- [issue description + file:line]
-
-**Warning**
-- [issue description + file:line]
-
-**Info**
-- [issue description]
-```
-
-End with:
-
-```
-### Summary
-- Critical: N
-- Warning: N
-- Info: N
-- Total: N issues across M files
-```
+- **Critical** — the toggle is broken: class/attribute mismatch, config misaligned, provider missing or below the router
+- **Warning** — palette classes or `dark:` in components, contrast below AA
+- **Info** — borderline contrast (4.5–5:1), minor token inconsistency

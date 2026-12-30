@@ -1,111 +1,30 @@
 ---
 name: funnel-review
-description: Audits a landing page's sales funnel for conversion effectiveness. Use when asked to "review funnel", "check CTAs", "audit landing page", "validate conversion path", "funnel audit", or "check page conversion".
-argument-hint: <project-directory>
+description: Audits a Malaysian property landing page's sales funnel from its source — CTA variety and tracking, mobile conversion elements, unverified claims, cross-sell. Use when the user wants a landing page's funnel, CTAs or conversion path reviewed.
+argument-hint: [project-directory]
 allowed-tools: Read, Grep, Glob, Bash
-user-invocable: true
 ---
 
 # Funnel Review
 
-## Purpose
+Review the page source in the given directory (default: cwd; any framework) as a conversion funnel. Report a section-by-section flow map, then findings with `file:line`, then recommendations ordered by conversion impact.
 
-Analyze a landing page's source files to produce a structured conversion audit covering funnel flow, CTA strategy, mobile elements, content accuracy, and tracking.
+## Market facts
 
-## Variables
+- WhatsApp is the primary conversion channel; a form is the fallback for sessions where WhatsApp is unavailable, so a page with no form at all is a finding.
+- The mobile sticky bar (fixed bottom, Call + WhatsApp, hidden on desktop) is the highest-impact mobile element. Missing is critical. No sticky bar and no floating WhatsApp button means mobile has no passive conversion path.
+- Every section either builds desire or captures the lead. A purely decorative section is friction.
 
-PROJECT_DIR: $ARGUMENTS
-CHECKLIST_DIR: ${CLAUDE_SKILL_DIR}/reference
+## What counts as a finding
 
-## Instructions
+**Flow.** Value section → CTA strip, alternating (AIDA). Flag two consecutive value sections with no CTA between them, a page that ends without a closing CTA, and a nav with no conversion button visible on scroll.
 
-### Source File Discovery
+**CTA wording.** Good is three or more message types: value-access ("Download E-Brochure", "Get Price List"), action-intent ("WhatsApp Now", "Book Site Visit"), soft-commitment ("Enquire Now"). Repetitive is more than 60% sharing one verb, or fewer than 3 distinct texts across more than 5 CTAs: the same label everywhere causes banner blindness and ignores that researchers and ready buyers want different things.
 
-- Accept any framework: HTML, Astro, React, Vue, or plain files
-- Glob for page entry points: `*.html`, `*.astro`, `*.jsx`, `*.tsx`, `*.vue`
-- If PROJECT_DIR is empty, use current working directory
-- Read the main page file(s) to map section order before analyzing details
+**Attribution.** Each major CTA strip gets its own tracked URL (`wa.link`, `bit.ly`, UTM). All CTAs on one URL means nobody can tell which section converts. Different `wa.link` shortlinks to the same number count as distinct.
 
-### Analysis Scope
+**Mobile.** Sticky bar and floating button present, not fighting each other or a cookie banner for z-index; CTA touch targets ≥ 44px and not clipped in a fixed-width container.
 
-Run all five checks regardless of framework:
+**Content accuracy.** Placeholders left in (`+60123456789`, `example@`, `yourdomain`, `lorem`, `[INSERT`, `YOUR_`). Stats with no source ("15+ years", "10,000+ customers", "500 units sold"). Property claims with no in-page citation: tenure ("Freehold" must match the title), green certification (GBI, LEED), awards (need year and issuing body), proximity ("5 minutes to KLCC"), "from RM…" prices with no price list. A testimonial with a name and photo is self-sourcing; anonymous ones are weak, not a blocker.
 
-1. **Funnel Flow** — map section order top-to-bottom; note where CTAs appear relative to content blocks
-2. **CTA Strategy** — count CTAs, check text variety and tracking URL variety
-3. **Mobile Conversion** — detect sticky bar, floating WhatsApp button, responsive CTA buttons
-4. **Content Accuracy** — flag placeholder data and unverified claims
-5. **Cross-sell / Exit Capture** — check for links to alternative offerings
-
-### Market Context
-
-- WhatsApp is the primary conversion channel in Malaysian property pages; forms are secondary
-- Every section should either build desire or capture the lead — purely decorative sections are a friction risk
-- Mobile sticky bar (fixed bottom Call/WhatsApp) is the single highest-impact mobile conversion element
-
-**Read:** `reference/checklist-cta.md`
-**Read:** `reference/checklist-mobile.md`
-**Read:** `reference/checklist-content.md`
-
-## Workflow
-
-### Phase 1: Discover & Map
-
-1. Glob PROJECT_DIR for page source files
-2. Read main entry file(s) to identify all sections in render order
-3. Build a Funnel Flow Map: `[Section Name] — [type: content|CTA|social-proof|cross-sell]`
-
-### Phase 2: CTA Analysis
-
-1. Grep for button text, anchor text, and CTA labels across all source files
-2. Identify unique CTA texts — flag if >60% share the same wording pattern
-3. Grep for tracking URLs (wa.link, bit.ly, UTM params) — flag if all CTAs share one URL
-4. Check nav bar for a persistent conversion button (always visible on scroll)
-
-### Phase 3: Mobile & Structural Checks
-
-1. Grep for `fixed`, `sticky`, `position-fixed`, `bottom-0` or equivalent classes — identifies sticky bars
-2. Grep for floating WhatsApp button patterns
-3. Check that CTA buttons are not inside containers that collapse on mobile
-
-### Phase 4: Content Accuracy
-
-1. Scan for placeholder patterns: `+60123456789`, `example@`, `yourdomain`, `lorem`
-2. Scan for unverified stat patterns: `\d+\+?\s*(years|customers|units|reviews)` without a source attribute
-3. Flag legal/factual claims (Freehold, GreenBuildingIndex, award names) that lack a citation
-
-### Phase 5: Report
-
-Produce the full audit report following the structure in the Report section below.
-
-## Report
-
-Output a structured markdown report with these sections:
-
-**Funnel Flow Map**
-Table of sections in render order with type tag and CTA presence flag.
-
-**CTA Analysis**
-- Total CTA count and unique text variants
-- Verdict: Good variety / Repetitive (flag if <3 unique texts for >5 CTAs)
-- Tracking URL variety: list unique tracked URLs; flag if all CTAs share one destination
-- Nav conversion button: Present / Missing
-
-**Mobile Conversion Check**
-- Sticky bar: Present / Missing (critical gap if missing)
-- Floating WhatsApp: Present / Missing
-- Responsive CTA buttons: Pass / Review needed
-
-**Cross-sell / Exit Capture**
-- Present / Missing — note linked alternative offering if found
-
-**Content Accuracy Flags**
-Bullet list of detected placeholders or unverified claims with file:line references.
-
-**Recommendations (Priority Order)**
-Numbered list ordered by estimated conversion impact, highest first. Each item: what to fix and why it matters to conversion.
-
-## Supporting Files
-
-- `reference/checklist-cta.md` — CTA variety and tracking URL audit rules
-- `reference/checklist-mobile.md` — Mobile conversion element detection rules
-- `reference/checklist-content.md` — Content accuracy and placeholder detection rules
+**Social proof and exit.** No testimonials, ratings or press between the first and last CTA is a finding. So is no cross-sell to a sister project: a buyer who does not want this one leaves the developer's ecosystem with no attribution.
