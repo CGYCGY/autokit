@@ -8,23 +8,20 @@ A personal library of Claude Code skills, commands, agents, and config for devel
 
 | Name | Description | Requires |
 |------|-------------|----------|
-| `api-testing` | Tests API endpoints with automatic authentication handling. Triggers on requests to test APIs, make curl calls, or send HTTP requests. | — |
-| `astro-setup` | Sets up deployment for Astro static sites. Creates a Dockerfile optimized for Astro (bun + nginx) and delegates hosting, DNS, and first deploy to `coolify-setup`. | `coolify-setup` |
-| `commit` | Creates git commits following conventional commit format. Analyzes staged changes, determines scope, and generates a structured commit message. | — |
-| `coolify-setup` | Sets up Coolify deployment for any Dockerized project. Handles app creation, Cloudflare DNS, environment variables, and first deploy. Requires a `deploy/Dockerfile` to exist. | — |
-| `gen-agent` | Creates, generates, and updates Claude Code agents from user ideas. Produces well-structured AGENT.md files with output contracts and optional supporting directories. | — |
-| `gen-prompt` | Structures user ideas into well-formatted prompts following a consistent standard. Supports one-time display and saved commands. | — |
-| `gen-skill` | Creates, generates, and updates Claude Code skills from user ideas. Produces well-structured SKILL.md files with optional supporting directories. | — |
-| `gen-guidelines` | Generates a customized coding guidelines skill by analyzing existing code patterns or setting up standards for a new project. Supports Go, Python, and TypeScript with architecture templates (DDD/CQRS, Clean Architecture, modular monolith, etc.). Optionally invokes `gen-testing` after completion. | `gen-testing` *(optional)* |
-| `project-architect` | Generates foundational project documentation before development begins. Classifies the project into one of five archetypes (`app-convex`, `app-postgres`, `content`, `frontend-external`, `service`) and produces a tailored doc set per archetype using inline stack rules as the source of truth. | — |
-| `gen-testing` | Generates a customized testing skill by analyzing test patterns and detecting the development environment (Docker or local). Produces executable test guidelines including environment setup, database configuration, and seed data management. | — |
-| `codanna` | Semantic code search across the codebase. | — |
-| `codex-cli` | Codex CLI dispatch for tmux-based task delegation. | — |
-| `frontend-review` | Reviews frontend code for quality, accessibility, and best practices. | — |
-| `funnel-review` | Audits a landing page's sales funnel for conversion effectiveness. | — |
-| `gen-sdk-agent` | Generates SDK agent files with output contracts and supporting directories. | — |
-| `wp-audit` | Audits a WordPress site export and produces a structured report covering SEO, content, plugins, and funnel elements. | — |
-| `wp-to-astro` | Converts a WordPress site export into an Astro static site. Scaffolds project, migrates content, components, images, and SEO. | `wp-audit` |
+| `api-testing` | Calls a project's REST API through the `api-call` CLI, which handles login, token refresh and auth headers. | — |
+| `astro-setup` | Creates a Dockerfile for an Astro static site (bun + nginx) and delegates hosting, DNS, and first deploy to `coolify-setup`. | `coolify-setup` |
+| `cloudflare` | Manages Cloudflare DNS records and Zero Trust tunnels. | — |
+| `cloudflare-tunnel-coolify` | Puts a Coolify VPS behind a Cloudflare Tunnel: tunnel, cloudflared service, ingress routes, DNS swap, firewall checklist. | `cloudflare`, `coolify` |
+| `coolify` | Operates an existing Coolify app: redeploy, logs, env vars, deployment status. | — |
+| `coolify-setup` | First-time Coolify deployment for a Dockerized project, with optional Cloudflare DNS. Requires `deploy/Dockerfile`. | `coolify`, `cloudflare` |
+| `expo-cloud-mac-builds` | Gotchas for building and testing an Expo + EAS app on a rented cloud Mac. | — |
+| `frontend-review` | Audits a React + Tailwind theme system against the house rules: semantic tokens, one ThemeProvider, dark-mode contrast, config alignment. | — |
+| `funnel-review` | Audits a Malaysian property landing page's sales funnel: CTA variety and tracking, mobile conversion elements, unverified claims. | — |
+| `gen-agent` | Creates and updates Claude Code agents from user ideas. | — |
+| `gen-prompt` | Structures user ideas into prompts and saved commands. | — |
+| `gen-skill` | Creates, updates, or audits Claude Code skills, including a keep/shrink/retire verdict on existing ones. | — |
+| `multi-agent-research` | Runs a blind multi-agent research pipeline inside Herdr with a judge, ranker, verifier and HTML report. | — |
+| `project-architect` | Generates foundational project docs from one of five archetypes, with the stack rules as the source of truth. | — |
 
 ---
 
@@ -32,23 +29,13 @@ A personal library of Claude Code skills, commands, agents, and config for devel
 
 | Name | Description | Requires |
 |------|-------------|----------|
-| `convert-make-to-just` | Converts an existing `Makefile` to a `justfile` with equivalent functionality. | — |
-| `gen-build-tester` | Generates a customized `build-tester` agent that automatically builds the project and reports success or failure without attempting fixes. | — |
-| `gen-docker-setup` | Generates a Docker setup for a project — `Dockerfile`, `docker-compose.yml`, and a build-and-push script. | — |
-| `gen-justfile` | Generates a `justfile` with container management, Docker deployment, and development commands tailored to the project. | — |
-| `gen-makefile` | Generates a `Makefile` with container management, Docker deployment, and development commands tailored to the project. | — |
-| `gen-scout` | Generates a customized `/scout` command that explores the codebase and gathers context before planning or implementing a new feature. | — |
 | `team` | Spawns a `TeamCreate`-based team to handle the given task. Orchestrates members via `SendMessage` instead of the `Agent` tool. | — |
-| `update-docs` | Updates documentation files based on recent implementation changes or staged git changes. Accepts file paths as arguments and rewrites them to reflect the current state of the code. | — |
-| `wp-migrate` | Migrates a WordPress export to Astro and reviews the funnel in one step. | `wp-to-astro`, `funnel-review` |
 
 ---
 
-## Agents
+## Retired
 
-| Name | Description | Requires |
-|------|-------------|----------|
-| `codex-worker` | Supervises Codex CLI tasks by dispatching, polling, evaluating, and retrying. Use when delegating coding tasks that should run in Codex with automatic result validation. | `codex-cli` |
+Skills, commands and agents that were removed, with the reason and how to restore each: [RETIRED.md](RETIRED.md).
 
 ---
 
