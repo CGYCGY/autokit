@@ -2,6 +2,7 @@ logs/
 *.log
 state/
 __pycache__/
-config.json
+/config.json
 !*.example
 workspaces/
+runs/_smoke/

@@ -10,14 +10,14 @@ tasks=$(for t in "$@"; do basename "$t"; done)
 letters=$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["letters"]))' "$CONFIG")
 N=$(cfg roles.researcher.sessions); ntask=$(echo "$tasks" | wc -l); [ "$N" -gt "$ntask" ] && N=$ntask
 worker() { # L n
-  local L=$1 n=$2 l; l=$(echo "$L" | tr A-Z a-z); local name="res-$l-$n" Q="$STATE/queue-$L" task tn pf expect rc tries
+  local L=$1 n=$2 l; l=$(echo "$L" | tr A-Z a-z); local name="res-$l-$n" Q="$STATE/queue-$L" task tn pf expect rc tries nostart=0
   while :; do
     until mkdir "$Q.lock" 2>/dev/null; do sleep 1; done
     task=$(ls "$Q" 2>/dev/null | sort | head -1); [ -n "$task" ] && rm -f "$Q/$task"; rmdir "$Q.lock"
     [ -z "$task" ] && break
     tn=${task%%-*}; tn=${tn%.md}
     if [ ! -f "$STATE/pane-$name" ]; then
-      bash "$SKILL_DIR/tools/session.sh" start "$name" "$L" >/dev/null || { dlog "$name could not start; requeue $task"; touch "$Q/$task"; sleep 30; continue; }
+      bash "$SKILL_DIR/tools/session.sh" start "$name" "$L" >/dev/null || { nostart=$((nostart+1)); dlog "$name could not start (try $nostart); requeue $task"; touch "$Q/$task"; [ $nostart -ge 3 ] && break; sleep 30; continue; }
     fi
     pf="$STATE/prompt-$name-$tn.md"; budget=$(search_budget_for "$WORK/$L/tasks/$task")
     sed -e "s|{TASK}|$task|g" -e "s|{SEARCH_BUDGET}|$budget|g" "$SKILL_DIR/prompts/researcher.md" > "$pf"
@@ -29,7 +29,7 @@ worker() { # L n
     if [ $rc -eq 1 ]; then
       # count real attempts only: run.sh's "resend after stall" and "resume-nudge" lines share the attempt number
       tries=$(grep -c "\"agent\": \"res-$l-.*\"phase\": \"research-$tn\".*\"note\": \"attempt [0-9]*\"" "$ORCH/timeline.jsonl")
-      if [ "$tries" -lt 3 ] && ! grep -q "provider error" <(tail -1 "$ORCH/timeline.jsonl"); then dlog "$name requeue $task (attempts so far $tries)"; touch "$Q/$task"; fi
+      if [ "$tries" -lt 3 ] && ! grep "\"agent\": \"$name\"" "$ORCH/timeline.jsonl" | tail -1 | grep -q "provider error"; then dlog "$name requeue $task (attempts so far $tries)"; touch "$Q/$task"; fi
     elif [ $rc -eq 2 ]; then
       # Timeout policy: never retry, never cut candidates; if the brief names split briefs ("Split on timeout: a.md b.md"),
       # queue those once for this letter (they arrive via seed.sh in tasks-split/). The partial file stays in out/.
@@ -45,14 +45,16 @@ worker() { # L n
   done
   touch "$STATE/worker-done-$name"
 }
+# macOS has no setsid(1); os.setsid + exec detaches the same way on both systems and keeps $! valid as the worker's pid.
+detach='import os,sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'
 for L in $letters; do
   Q="$STATE/queue-$L"; rm -rf "$Q" "$Q.lock"; mkdir -p "$Q"; for t in $tasks; do touch "$Q/$t"; done
   l=$(echo "$L" | tr A-Z a-z)
-  for n in $(seq 1 "$N"); do rm -f "$STATE/worker-done-res-$l-$n"; setsid nohup bash -c "$(declare -f worker dlog tl cfg search_budget_for akind amodel adapter_for ws_of cur_status status_of now); SKILL_DIR='$SKILL_DIR' STATE='$STATE' LOGS='$LOGS' ORCH='$ORCH' WORK='$WORK' ROOT='$ROOT' CONFIG='$CONFIG' MAR_CONFIG='$CONFIG' HERDR_ENV=1 HERDR_PANE_ID='$HERDR_PANE_ID'; worker $L $n" > "$LOGS/w-res-$l-$n.log" 2>&1 & done
+  for n in $(seq 1 "$N"); do rm -f "$STATE/worker-done-res-$l-$n"; python3 -c "$detach" nohup bash -c "$(declare -f worker dlog tl cfg search_budget_for akind amodel adapter_for ws_of cur_status status_of now); SKILL_DIR='$SKILL_DIR' STATE='$STATE' LOGS='$LOGS' ORCH='$ORCH' WORK='$WORK' ROOT='$ROOT' CONFIG='$CONFIG' MAR_CONFIG='$CONFIG' HERDR_ENV=1 HERDR_PANE_ID='$HERDR_PANE_ID'; worker $L $n" > "$LOGS/w-res-$l-$n.log" 2>&1 & echo $! > "$STATE/worker-pid-res-$l-$n"; done
 done
 echo "launched: letters [$letters], $N session(s) each, tasks: $(echo $tasks)"
 while :; do
-  left=0; for L in $letters; do l=$(echo "$L" | tr A-Z a-z); for n in $(seq 1 "$N"); do [ -f "$STATE/worker-done-res-$l-$n" ] || left=$((left+1)); done; done
+  left=0; for L in $letters; do l=$(echo "$L" | tr A-Z a-z); for n in $(seq 1 "$N"); do [ -f "$STATE/worker-done-res-$l-$n" ] || { kill -0 "$(cat "$STATE/worker-pid-res-$l-$n")" 2>/dev/null && left=$((left+1)); }; done; done
   [ $left -eq 0 ] && break; sleep 30
 done
 splits=$(for t in $tasks; do for L in $letters; do grep -m1 -oiE "^split on timeout:.*" "$WORK/$L/tasks/$t" 2>/dev/null | cut -d: -f2-; done; done | tr ' ' '\n' | sort -u | tr '\n' ' ')
@@ -73,3 +75,10 @@ for k in sorted(last):
     ev,at=last[k]; t0=dt.datetime.fromisoformat(start[k].replace('Z','+00:00')); t1=dt.datetime.fromisoformat(at.replace('Z','+00:00'))
     print(f"{k[0]:6} {k[1]:6} {ev:8} {att[k]:8} {(t1-t0).total_seconds()/60:6.1f}")
 PY
+bad=0
+for L in $letters; do
+  l=$(echo "$L" | tr A-Z a-z)
+  for n in $(seq 1 "$N"); do [ -f "$STATE/worker-done-res-$l-$n" ] || { echo "worker res-$l-$n died: $(tail -1 "$LOGS/w-res-$l-$n.log")" >&2; bad=1; }; done
+  for t in $(ls "$STATE/queue-$L"); do echo "letter $L: $t left in the queue (see $LOGS/driver.log)" >&2; bad=1; done
+done
+exit $bad

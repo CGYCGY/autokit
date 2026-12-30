@@ -9,9 +9,13 @@ name=$1; phase=$2; pf=$3
 [ -n "$name" ] && [ -n "$phase" ] && [ -s "$pf" ] || { echo "usage: run.sh NAME PHASE PROMPT_FILE [TIMEOUT_S] [EXPECT]" >&2; exit 1; }
 adapter=$(cat "$STATE/adapter-$name" 2>/dev/null); [ -n "$adapter" ] || { echo "$name has no session; run session.sh start first" >&2; exit 1; }
 kind=$(akind "$adapter"); model=$(amodel "$adapter"); ws=$(ws_of "$name"); pane=$(cat "$STATE/pane-$name")
-to=${4:-$(timeout_for "${phase%%-*}")}; expect=$5; grace=$(timeout_for grace)
+to=${4:-$(cfg "timeouts_s.$phase")}; to=${to:-$(timeout_for "${phase%%-*}")}; expect=$5; grace=$(timeout_for grace)
 attempt=$(( $(grep -c "\"agent\": \"$name\".*\"phase\": \"$phase\".*\"event\": \"prompt-sent\"" "$ORCH/timeline.jsonl" 2>/dev/null) + 1 ))
 have_output() { [ -z "$expect" ] || [ -s "$expect" ]; }
+# A file left by an earlier attempt (a timeout keeps its partial output) is not proof that this prompt was acted on.
+out_sig() { [ -n "$expect" ] && [ -e "$expect" ] && echo "$(fsize "$expect")-$(fmtime "$expect")"; }
+sig_start=$(out_sig)
+fresh_output() { have_output && { [ -z "$expect" ] || [ "$(out_sig)" != "$sig_start" ]; }; }
 nudge_file() { sed "s|{EXPECT}|${expect:-the output file the task names}|g" "$SKILL_DIR/prompts/resume-nudge.md"; }
 pin_artifact() { # interactive kinds: the log file appears with the first prompt; pin it once
   [ "$kind" = print ] && return; [ -f "$STATE/artifact-$name" ] && return
@@ -59,7 +63,8 @@ if [ "$kind" = print ]; then
   [ -n "$MAR_NO_RESUME" ] && finish "$ev" "attempt $attempt rc=${rc:-none}$pin"
   # ---- resume once: the session file holds the work already done; a nudge is cheaper than a rerun.
   [ -n "$sess" ] && [ -n "$rflag" ] || finish "$ev" "attempt $attempt rc=${rc:-none}; no session to resume"
-  err=$(grep -o -m1 -E '402|Insufficient Balance|NO_MORE_CREDITS|401|invalid api key' "$ws/.err-$tag" "$sess" 2>/dev/null | head -1)
+  # Transcripts are full of prices and IDs containing 401/402; only stderr and the errorMessage of the last turn are the provider talking.
+  err=$({ cat "$ws/.err-$tag"; grep '"role":"assistant"' "$sess" | tail -1 | grep -oE '"errorMessage":"([^"\\]|\\.)*"'; } 2>/dev/null | grep -owE '402|Insufficient Balance|NO_MORE_CREDITS|401|invalid api key' | head -1)
   [ -n "$err" ] && finish failed "attempt $attempt rc=${rc:-none}; provider error: $err (fix credentials/balance, then relaunch)"
   nudge_file > "$ws/.prompt-$tag-resume"; rm -f "$ws/.rc-$tag"
   printf 'cd %q && timeout %s %s %s %s %q "$(cat .prompt-%s-resume)" > .stdout-%s-resume 2> .err-%s-resume; echo $? > .rc-%s\n' "$ws" "$grace" "$bin" "$args" "$rflag" "$sess" "$tag" "$tag" "$tag" "$tag" > "$runner"
@@ -101,7 +106,7 @@ settle() { # $1=rc $2=out $3=deadline -> echoes done|failed|timeout
         if [ "$active" = 1 ]; then dlog "$name $phase status idle but pane active (no-status-activity); waiting on pane"; wait_quiet "$deadline"; return; fi
         # never worked: either it finished within 5 s or the TUI swallowed the keystrokes (seen on a fresh
         # Antigravity/Codex right after start). The caller resends once when there is no output.
-        if have_output; then echo done; else echo stalled; fi; return
+        if fresh_output; then echo done; else echo stalled; fi; return
       fi
       if echo "$out" | grep -qE '"timeout"|timed out'; then echo timeout; else echo failed; fi; return
     fi

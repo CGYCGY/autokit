@@ -1,8 +1,10 @@
-# Add-on: ranked tables on an existing REPORT.md (no new research)
+# Add ranked tables, or a second edition, to a finished run
 
-Use when a finished run needs top-N tables or a second edition of them. Takes the run title.
-1. `export RUN=<title>` (the finished run under `runs/`; for the legacy project-root run `export ROOT=<project root>` instead); `bash $T/preflight.sh` (mapping WARN is fine: no letters involved).
-2. `mkdir -p $WORK/ranker $WORK/verifier $WORK/builder`; copy `REPORT.md` (+ any merged list) into ranker and verifier; copy the current `report.html` into builder.
-3. Steps 6 and 7 of `workflows/full.md`. Ranker and verifier must be different adapters (config roles). For a relaxed edition, run the pair a second time with the relaxed admission rule and give the builder both verified files plus `{EDITION_SWITCH}` = "a strict/relaxed segmented control in the header next to language and theme, default strict, remembered in localStorage".
-4. `metrics.py` and `report.py` recompute the totals; `rm -rf "$WORK"`.
-Known limit: an item REPORT.md endorses without an inline evidence grade is admitted by neither edition. Fix the report, not the rule.
+No new research. Use the finished run's title (or `ROOT=<dir>` for a run stored elsewhere).
+
+1. `preflight.sh`; a mapping WARN is fine, since no letters are involved. The run still uses its own `$ORCH/config.json` snapshot. If its model flags are out of date, edit them there, knowing that `metrics.py` prices by adapter and will re-price that adapter's original phases too.
+2. Rank, Verify and Build from `workflows/full.md`. Give the builder the current page as `report-prev.html` and name it in {RANKING_INPUTS} as the page to extend; under the name `report.html`, `run.sh` would take the old page for finished work.
+3. For a relaxed edition, run the relaxed pair and give the builder both verified files, with {EDITION_SWITCH} = "a strict/relaxed segmented control in the header next to language and theme, default strict, remembered in localStorage".
+4. `metrics.py`, `report.py`, `rm -rf "$WORK"`. Cost and agent time include the new phases; `elapsed` still ends at the original `run - all done`.
+
+An item that REPORT.md endorses without an inline evidence grade is admitted by neither edition. Fix the report, not the rule.

@@ -4,11 +4,11 @@ Goal: ranked recommendation tables that a first-time reader can use in one minut
 
 Columns: 排名 / rank | item | applicable band or use case | evidence grade | key facts | reference price | sub-scores (evidence / fit / price / availability) | total | basis (REPORT.md section + source link copied verbatim) | one-line reason.
 
-Rubric (state it verbatim at the top of the file, then apply it): each criterion scored 0–10, weighted evidence grade 40% / fit 30% / price 15% / availability 15%. Total = weighted sum, one decimal. Ties broken by evidence grade, then price. Show the sub-scores so the reader can re-weight.
+Rubric (state it and the admission rule below verbatim at the top of the file, then apply them): each criterion scored 0–10, weighted evidence grade 40% / fit 30% / price 15% / availability 15%. Total = weighted sum, one decimal. Ties broken by evidence grade, then price. Show the sub-scores so the reader can re-weight.
 
 Admission rule, {EDITION} edition: {ADMISSION_RULE}
 
-Hard rules:
+Rules:
 - Only items that appear in REPORT.md. No new items, numbers, or claims; every fact and price must be copied from REPORT.md, including its "unverified" marks.
 - Use the report's own evidence-grade symbols or labels; do not invent a grade.
 - Anything REPORT.md marks avoid must not appear; anything marked caution may appear only with the caveat in the reason column.
