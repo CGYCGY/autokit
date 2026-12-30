@@ -21,11 +21,11 @@ The folder is the doc set for that archetype. Templates are in `${CLAUDE_SKILL_D
 | Fullstack | `app-postgres` | Only when the user explicitly opts out of Convex, or a §10 red flag rules out Convex. |
 | Frontend-only | `content` | Marketing site, blog, docs, landing page, SEO-critical, mostly static. Astro. |
 | Frontend-only | `frontend-external` | UI consuming an existing/third-party API. No backend in this repo. |
-| Backend-only | `service` | Specialist Go/Python service, only with a real §6 trigger. |
+| Backend-only | `service` | Specialist Go/Python service, only with a real §6 trigger; or a small Bun server (§6). |
 
 - **Visualization** is not a separate archetype. Interactive viz (the viz is the product) → `app-convex` (Next.js, not Astro). Embedded viz (charts in a content page) → `content`.
 - **Hybrid (app + marketing site)** is two repos per §13, never one `docs/`. Tell the user, and run this skill once per repo: `app-convex` (or `app-postgres`), then `content`.
-- **Out-of-rulebook archetype** (MCP server, CLI tool, browser extension, a mobile-only or desktop-only app, etc.): refuse. Tell the user the rulebook does not yet cover it, and that they need to extend this SKILL.md and add a `templates/{archetype}/` folder before re-running.
+- **Out-of-rulebook archetype** (MCP server, CLI tool, browser extension, a mobile-only app, etc.): refuse. Tell the user the rulebook does not yet cover it, and that they need to extend this SKILL.md and add a `templates/{archetype}/` folder before re-running.
 
 ## Discussion
 
@@ -33,7 +33,7 @@ The rulebook does most of the deciding, so ask only what is needed to classify a
 
 - Classify (§15), run the §10 check, then state the stack from the archetype's pre-filled `02-tech-stack.md`. Do not ask "what tech do you want?"; the archetype decides.
 - Then go from broad to deep, confirming alignment at each level before the next: (1) problem, users, goals, success criteria; (2) core features and constraints; (3) data entities, content collections or API endpoints, depending on the archetype.
-- Ask about multiple platforms (webapp + mobile + desktop) only for `app-convex`, `app-postgres` and `frontend-external`. A mobile or desktop client is allowed only beside a web app; the rulebook has no stack for it, so the user names one (§16).
+- Ask about multiple platforms (webapp + mobile + desktop) only for `app-convex`, `app-postgres` and `frontend-external`. A desktop client is a Tauri shell (§14: never Electron) around a static Vite + React bundle, since Tauri cannot host a server-rendered Next.js app; a desktop-only product is classified by its backend like a web app. A mobile client is allowed only beside a web app, and the user names its stack (§16).
 - Write the docs once the user confirms ("Generate docs").
 
 ## Stack Rules
@@ -65,9 +65,11 @@ Add a specialist service only on one of these triggers:
 
 "Call OpenAI/Anthropic/Replicate/Deepgram/ElevenLabs" is not a trigger. It is a Convex action in TypeScript.
 
-**Language, once a trigger has fired:** Python only for the Python-only library trigger. Otherwise Go, including when the service just calls external APIs. There is no Node service: Hono (§14) is for an HTTP surface inside an existing TypeScript repo. Rust only for an on-chain program whose chain requires it; no template covers it, so say that and ask.
+**Language, once a trigger has fired:** Python only for the Python-only library trigger. Otherwise Go, including when the service just calls external APIs. Rust only for an on-chain program whose chain requires it; no template covers it, so say that and ask.
 
-Go and Python picks: `service/02-tech-stack.md`. Integration patterns with the calling app: `service/05-system-architecture.md`.
+**Small Bun server.** When the product needs only a small backend of its own, pick one Bun process with SQLite instead of Convex or Go. All of these must hold: a handful of endpoints, no realtime UI, data that fits one SQLite file on one instance, and a client that is not a web app built on this rulebook (browser extension, desktop app, CLI) or no client at all. It runs on Coolify, deployed through the `deploy-via-manager` skill from the project's own Dockerfile. A web app with a backend stays on Convex.
+
+Go, Python and Bun picks: `service/02-tech-stack.md`. Integration patterns with the calling app: `service/05-system-architecture.md`.
 
 ### §7 — Search ladder
 
@@ -130,7 +132,8 @@ Transactional: Resend. Do not propose Postmark, SES, or self-hosted email unless
 | ORM (TS) | Prisma | Drizzle |
 | ORM (Go) | GORM | sqlc |
 | HTTP frameworks (Go) | Gin, Echo, Fiber | Chi or stdlib `net/http` |
-| HTTP frameworks (Node, new services) | Express | Convex / Go; Hono only if Node HTTP unavoidable |
+| HTTP frameworks (Node/Bun) | Express | `Bun.serve`; Hono when routing outgrows it |
+| Desktop shell | Electron | Tauri |
 | Cache/queue | Redis | Valkey |
 | Tooling | ESLint + Prettier | Biome |
 | Tooling | Husky | Lefthook, installed as below |
@@ -154,7 +157,7 @@ Transactional: Resend. Do not propose Postmark, SES, or self-hosted email unless
 
 ### §16 — Out of scope
 
-Mobile and desktop stacks, analytics, error tracking. If a project needs them, ask the user; do not pick a default.
+Mobile stacks, analytics, error tracking. If a project needs them, ask the user; do not pick a default.
 
 ## Generating the docs
 

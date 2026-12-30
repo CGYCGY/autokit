@@ -26,6 +26,7 @@ Pick one (§6):
 | Sync HTTP from Convex action | Work < 30s |
 | Async job + callback (Convex enqueues, service processes, service POSTs to Convex HTTP action) | Work > 30s |
 | Direct from client with the user's WorkOS JWT, validated against the JWKS endpoint | When bandwidth matters (large file upload to service) |
+| Direct from client, the service being the product's only backend | Small Bun server (§6); it keeps its own accounts and session tokens |
 
 Chosen pattern: __
 

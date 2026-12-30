@@ -1,6 +1,6 @@
 # Tech Stack
 
-Archetype: **Specialist service**. Default language is Go. Python only with a §6 ecosystem trigger.
+Archetype: **Specialist service**. Default language is Go. Python only with a §6 ecosystem trigger. Bun only for the small Bun server of §6.
 
 ## Language Decision
 
@@ -17,13 +17,28 @@ Record the chosen language and its trigger:
 
 | Concern | Choice | Reason |
 |---|---|---|
-| HTTP | Chi or stdlib `net/http` (Go 1.22+) | §6, §14 — never Gin/Echo/Fiber |
+| HTTP | Chi or stdlib `net/http` (Go 1.27+) | §6, §14 — never Gin/Echo/Fiber |
 | DB (when needed) | sqlc | §6, §14 — never GORM |
 | Migrations | goose or atlas | §6 (sqlc handles queries, not migrations) |
 | Logging | stdlib `slog` | §6 |
 | Validation | struct tags + `go-playground/validator` | §6 |
 | Config | env vars + a typed loader | — |
 | Testing | stdlib `testing` + `testify/assert` | — |
+
+## Service (Bun — small server, §6)
+
+<!-- Keep if the small Bun server was picked. Delete otherwise. -->
+
+| Concern | Choice | Reason |
+|---|---|---|
+| Runtime | Bun, one process | §6 |
+| HTTP | `Bun.serve`; Hono when routing outgrows it | §14 — never Express |
+| Language | TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`) | §3 |
+| Database | SQLite via `bun:sqlite`, on a persistent Coolify volume | §6 — one file, one instance |
+| Backup | Litestream to object storage, when losing the data matters | — |
+| Validation | Zod | §3 |
+| Testing | `bun test` | — |
+| Deploy | Own Dockerfile with `EXPOSE` and `HEALTHCHECK`, shipped by `deploy-via-manager` to Coolify | §6 |
 
 ## Service (Python — only on §6 trigger)
 
