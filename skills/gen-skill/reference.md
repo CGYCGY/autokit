@@ -69,3 +69,22 @@ SKILL_ASSETS: ${CLAUDE_SKILL_DIR}/assets
 ```
 
 This works regardless of where the user invokes the skill from.
+
+## Gotchas
+
+- `allowed-tools` pre-approves; it does not restrict. A checked-in skill grants itself that access on every machine that runs it, so keep bare `Bash` for skills that need it. `disallowed-tools` is the field that restricts.
+- `context: fork` starts without the conversation, so it cannot use earlier turns or ask the user a question. Omit it for any skill that might need either.
+- `agent: Plan` and `agent: Explore` are read-only. A forked skill that writes files uses `general-purpose`.
+- `model:` pins the skill to that model whenever it is run with `/name`. Omit it unless the user names a model; a pin outlives the model it was chosen for.
+- `$ARGUMENTS` is a sentence the agent reads, not `argv`. Write parsing rules only where extraction is ambiguous ("a 36-char hex is `txn_no`, not `merchant_txn_no`").
+- `disable-model-invocation: true` means only a typed `/name` runs the skill; saying "deploy" in a message no longer does. Use it for side effects the user wants behind an explicit command, and not on a skill built around their spoken shorthand.
+- Portable skills (claude.ai uploads, the Skills API) cap `description` at 1024 characters.
+
+## Skill .gitignore
+
+Only for a skill with `tools/` or config files, and placed inside the skill directory so it travels with the skill.
+
+- Runtime: `logs/`, `*.log`, `state/` — never scaffold these directories
+- Real config: one line per shipped `*.example` (`.env`, `.env.*`, `config.json`), then `!*.example` last. Order matters: `.env.*` swallows `.env.staging.example` unless the negation comes after it.
+- Deps: `node_modules/`, `dist/` for Bun/TS; `__pycache__/`, `.venv/` for Python. Commit `package.json` and `bun.lock` in `tools/`.
+- The skill body says: if the real config file is missing, copy it from `.example` and ask the user to fill it in.
