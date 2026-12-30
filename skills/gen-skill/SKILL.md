@@ -1,6 +1,6 @@
 ---
 name: gen-skill
-description: Creates, updates, or audits Claude Code skills. Use when the user wants a new skill, a change to an existing one, or a keep/shrink/retire verdict on skills they already have.
+description: Creates, updates, or audits Claude Code skills and saved slash commands. Use when the user wants a new skill or command, a change to an existing one, or a keep/shrink/retire verdict on skills they already have.
 argument-hint: <skill idea | change to a skill | "audit" [path]>
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -42,6 +42,8 @@ Facts, tools, gotchas and decisions stay true across model generations. Procedur
 **Description** is the one part loaded into every session: what it does and when, as the user's intent, in one to three sentences. Quote only wording the intent would not predict (jargon, a product name, their shorthand). Tactics and warnings go in the body.
 
 **Files.** SKILL.md loads in full on every invocation and stays in context for the rest of the session. What only some runs need goes in a sibling file, named at the point it is needed. Scripts go in `tools/`. Committed config is `<name>.example` only.
+
+Say what the skill's result is for and who reads it; that decides its depth and tone better than any format rule.
 
 Requirements the user already stated earlier in the conversation (runtime, paths, things they rejected) are requirements of the skill. If the purpose or the moment it applies is still unclear, ask before writing.
 

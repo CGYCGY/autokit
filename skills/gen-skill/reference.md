@@ -30,7 +30,6 @@ All fields are optional. Only `description` is recommended. A field name must ma
 
 ### Notes
 
-- A command file in `.claude/commands/` accepts the same fields except `name` and `paths`
 - Outside Claude Code (claude.ai uploads, the Skills API) only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools` are allowed; any other field is a hard error. A skill meant to be portable stays within those.
 - Once a skill loads, its content stays in context for the following turns, so body length is a recurring cost
 
@@ -69,6 +68,23 @@ SKILL_ASSETS: ${CLAUDE_SKILL_DIR}/assets
 ```
 
 This works regardless of where the user invokes the skill from.
+
+## Command Files
+
+A `.md` file in `.claude/commands/` (or `~/.claude/commands/`) is the older single-file form and still works. Prefer a skill for new work.
+
+- It accepts the same fields except `name` and `paths`. The filename is the command; a subdirectory becomes a prefix: `frontend/component.md` is `/frontend:component`.
+- Claude can invoke it unprompted, like a skill, unless it sets `disable-model-invocation: true`. Without a `description`, its first non-empty line is used as one.
+- A skill with the same name wins over the command file.
+- If it needs supporting files, move it to `.claude/skills/<name>/SKILL.md`; the typed name stays the same.
+
+## Shell Injection
+
+`` !`command` `` runs before the content reaches Claude and is replaced by its output. For several lines, open a fenced block with ` ```! `.
+
+- Recognised only at the start of a line or after whitespace; `` KEY=!`cmd` `` stays literal
+- A non-zero exit aborts the whole invocation; append `|| true` where failure is expected
+- It never prompts: outside auto mode, a command not already allowed aborts the invocation, so pre-approve it in `allowed-tools`
 
 ## Gotchas
 
