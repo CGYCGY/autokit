@@ -5,8 +5,7 @@
 # and one rm -rf removes a whole run.
 # ROOT env overrides RUN only for smoke.sh (runs/_smoke) and the legacy pre-runs/ project-root run.
 set -o pipefail
-# Physical paths only (pwd -P / abspath): CLIs log os.getcwd(), which resolves symlinks such as /mnt/__data -> /mnt/wsl/__data,
-# and session lookup is a string match on that cwd.
+# Physical paths only (pwd -P / abspath), so the workspace path an agent is given is the one its tools report back.
 # GNU and BSD userlands disagree on realpath -m, stat -c, date -d, find -newermt @epoch and md5sum (macOS smoke 2026-12-04);
 # these wrappers are the only forms the tools may use.
 abspath() { python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
@@ -50,29 +49,11 @@ PY
 # adapter_for <letter|role> -> adapter name; letters come from mapping.json (orchestrator-only file)
 adapter_for() {
   local who=$1
-  if cfg "adapters.$who.kind" >/dev/null 2>&1 && [ -n "$(cfg "adapters.$who.kind")" ]; then echo "$who"
+  if [ -n "$(cfg "adapters.$who.provider")" ]; then echo "$who"
   elif [ ${#who} -eq 1 ]; then python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$ORCH/mapping.json" "$who"
   else cfg "roles.$who.adapter"; fi
 }
-akind() { cfg "adapters.$1.kind"; }
-amodel() { cfg "adapters.$1.model"; }
-aargs() { python3 -c 'import json,sys,shlex; print(" ".join(shlex.quote(a) for a in json.load(open(sys.argv[1]))["adapters"][sys.argv[2]].get("args",[])))' "$CONFIG" "$1"; }
-abin() { cfg "adapters.$1.bin"; }
 pricing_path() { local p; p=$(cfg pricing); p=${p//\$\{CLAUDE_SKILL_DIR\}/$SKILL_DIR}; echo "${p:-$SKILL_DIR/reference/pricing.json}"; }
-# search_budget_for BRIEF -> soft per-task web-search cap: brief line "search budget: N|enumeration" else config default.
-# 2026-09-12: uncapped prime-agent fired ~2,750 Exa queries (60% from sub-agents, 16% of result cells truncated unread).
-search_budget_for() { python3 - "$1" "$CONFIG" <<'PY'
-import re,sys,json
-b=open(sys.argv[1],errors="ignore").read(); c=json.load(open(sys.argv[2])).get("search_budget",{})
-m=re.search(r"search[-_ ]budget:\s*(\d+|enumeration)",b,re.I); v=m.group(1).lower() if m else "default"
-print(v if v.isdigit() else c.get(v,c.get("default",40)))
-PY
-}
 timeout_for() { local t; t=$(cfg "timeouts_s.$1"); [ -n "$t" ] && echo "$t" || cfg "timeouts_s.research"; }
-status_of() { python3 -c 'import sys,json
-try: print(json.load(sys.stdin)["result"]["agent"]["agent_status"])
-except Exception: print("err")'; }
-cur_status() { herdr agent get "$1" 2>/dev/null | status_of; }
-# workspace dir for an agent name: res-<l>-<n> -> $WORK/<L>; anything else -> $WORK/<name>
+# workspace dir for an agent name: res-<l>-<task> -> $WORK/<L>; anything else -> $WORK/<name>
 ws_of() { local n=$1; case "$n" in res-?-*) echo "$WORK/$(echo "${n:4:1}" | tr a-z A-Z)";; *) echo "$WORK/$n";; esac; }
-require_herdr() { [ "${HERDR_ENV:-}" = 1 ] || { echo "not inside Herdr (HERDR_ENV != 1)" >&2; exit 3; }; }

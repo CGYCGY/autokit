@@ -1,4 +1,4 @@
-Work only inside the current directory; do not read, list, or write anything outside it, and do not use the web. Input: `REPORT.md` (the only content authority){EXTRA_INPUTS}. Write one file, `ranking.md`, in {LANG}.
+Work only inside your working directory; do not read, list, or write anything outside it, and do not use the web. Input: `REPORT.md` (the only content authority){EXTRA_INPUTS}. Write one file, `ranking.md`, in {LANG}.
 
 Goal: ranked recommendation tables that a first-time reader can use in one minute, built strictly from what REPORT.md already says. Produce one table per category the report covers ({CATEGORIES}), each ranked 1→10 (stop short if fewer rows qualify and say why in one line under the table).
 

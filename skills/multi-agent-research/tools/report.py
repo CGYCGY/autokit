@@ -35,7 +35,7 @@ for (a, p), n in attempts.items():
     if len(term) > n: issues.append(f"{a} {p}: {len(term)} terminal events for {n} prompts (a superseded event; last one wins)")
     if not term: issues.append(f"{a} {p}: prompt-sent without a terminal event (wall time null)")
 for m in rows:
-    if m.get("cost_source") == "unavailable" and m["phase"] != "startup": issues.append(f"{m['agent']} {m['phase']}: no session log matched; tokens null")
+    if m.get("cost_source") == "unavailable" and m["phase"] != "startup": issues.append(f"{m['agent']} {m['phase']}: no usage found in the T3 logs; tokens null")
 css = """body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:24px 16px;color:#1b1b1b;background:#fafafa}
 h1{font-size:1.6em}h2{margin-top:2em;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%;font-size:.92em;margin:.6em 0}
 th,td{border:1px solid #ddd;padding:4px 8px;text-align:left;vertical-align:top}th{background:#eee}td.n{text-align:right;font-variant-numeric:tabular-nums}

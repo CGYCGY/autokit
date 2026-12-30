@@ -1,6 +1,6 @@
-<!-- Delete this comment. The output file must have the same name as the brief: research.sh waits for out/<brief file name>.
+<!-- Delete this comment. The output file must have the same name as the brief: task.py expects out/<brief file name>.
 Budget: default, enumeration or a number. "enumeration" is for long lists such as a brand census and also selects the longer research timeout.
-Split line: file names only, or remove the line; research.sh treats every word after the colon as a file in prompts/tasks-split/. -->
+Split line: file names only, or remove the line; every word after the colon is a file in prompts/tasks-split/. -->
 # T{n} — {title}
 
 Output file: `out/T{n}-{slug}.md`

@@ -1,4 +1,4 @@
-Work only inside the current directory; do not read, list, or write anything outside it. Build `report.html` here from `REPORT.md` (the content authority; `reconciliation.md` is background only){RANKING_INPUTS}. Requirements:
+Work only inside your working directory; do not read, list, or write anything outside it. Build `report.html` here from `REPORT.md` (the content authority; `reconciliation.md` is background only){RANKING_INPUTS}. Requirements:
 - Single self-contained HTML file, no external requests except fonts from fonts.googleapis.com and scripts from cdnjs.cloudflare.com; inline everything else. Must work when opened from disk and when published as an artifact.
 - Dark theme by default, readable light theme too; follow the artifact theme rules (tokens on `:root`, `prefers-color-scheme` and `data-theme` overrides). Load the `artifact-design` skill before writing it.
 - Navigation: a sticky left sidebar (collapses to a top drawer under 800px) listing the sections of REPORT.md; current section highlighted. A search box that filters headings and table rows.

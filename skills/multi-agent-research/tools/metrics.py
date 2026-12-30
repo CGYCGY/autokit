@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """metrics.py            : build $ORCH/metrics.jsonl (+ copy to $ROOT/metrics.jsonl) from timeline.jsonl
-                          and each adapter's own session logs, priced from reference/pricing.json.
-   metrics.py --probe A  : print "sessions=N tokens=T" for agent A over all its windows (smoke test).
+                          and T3 Code's provider logs, priced from reference/pricing.json.
+   metrics.py --probe A  : print "records=N tokens=T" for agent A over all its prompts (smoke test).
 Token fields are measured, never estimated; anything not found is null."""
 import json, os, re, sys, glob, sqlite3, collections, datetime as dt
 HOME = os.path.expanduser("~")
@@ -23,7 +23,7 @@ def ts(s): return dt.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=d
 def tsz(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 def fmt(t): return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 def ws_of(agent):
-    m = re.match(r"res-([a-z])-\d+$", agent)
+    m = re.match(r"res-([a-z])-", agent)
     return os.path.join(WORK, m.group(1).upper()) if m else os.path.join(WORK, agent)
 def letter(agent):
     m = re.match(r"res-([a-z])-", agent); return m.group(1).upper() if m else None
@@ -41,44 +41,68 @@ for e in tl:
     d = phases.setdefault((a, p), {"adapter": m, "windows": []})
     if ev == "prompt-sent": d["windows"].append([at, None, None])
     elif ev in TERM and d["windows"]: d["windows"][-1][1:] = [at, ev]   # last terminal event wins
-# ---- artifacts: every session log becomes {"ws", "start", "msgs": [(at, usage)]} (interactive kinds) or
-# {"ws", "start", "total": usage} (print kinds). Usage dict keys: input, cache_write, cache_read, output, cw5, cw1h.
+# ---- usage: every agent's prompts carry the tag [mar:<run>:<agent>], and T3 Code logs each child thread's provider
+# traffic to its own file. Usage dict keys: input, cache_write, cache_read, output, cw5, cw1h.
+T3 = os.path.expanduser(CFG.get("t3_userdata", "~/.t3/userdata"))
+RUNNAME = os.path.basename(ROOT)
 def U(): return {"input": 0, "cache_write": 0, "cache_read": 0, "output": 0, "cw5": 0, "cw1h": 0}
 def add(t, u):
     for k in t: t[k] += u.get(k, 0)
-def a_claude(ws):
-    out = []; slug = re.sub(r"[^A-Za-z0-9]", "-", ws)
-    for f in glob.glob(f"{HOME}/.claude/projects/{slug}/*.jsonl"):
-        seen = {}; first = None
-        for l in open(f):
-            try: d = json.loads(l)
-            except Exception: continue
-            if first is None and d.get("timestamp"): first = tsz(d["timestamp"])
-            if d.get("type") == "assistant" and "usage" in d.get("message", {}):
-                u = d["message"]["usage"]; cc = u.get("cache_creation") or {}
-                seen[d["message"].get("id") or d.get("uuid")] = (tsz(d["timestamp"]), {"input": u.get("input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0),
-                    "cache_read": u.get("cache_read_input_tokens", 0), "output": u.get("output_tokens", 0), "cw5": cc.get("ephemeral_5m_input_tokens", 0), "cw1h": cc.get("ephemeral_1h_input_tokens", 0)})
-        if seen: out.append({"id": f, "ws": ws, "start": first or min(a for a, _ in seen.values()), "msgs": sorted(seen.values(), key=lambda x: x[0]), "note": "cache writes split 5m/1h from session log"})
-    return out
-def a_codex(ws):
-    out = []; keys = ["input_tokens", "cached_input_tokens", "cache_write_input_tokens", "output_tokens", "reasoning_output_tokens"]
-    for f in glob.glob(f"{HOME}/.codex/sessions/**/*.jsonl", recursive=True):
-        try: head = json.loads(open(f).readline())
+def tag(agent): return f"[mar:{RUNNAME}:{agent}]"
+def _events(f):
+    for l in open(f, errors="replace"):
+        i = l.find("{")
+        if not l.startswith("[") or i < 0: continue
+        try: yield tsz(l[1:l.index("]")]), json.loads(l[i:])
         except Exception: continue
-        if head.get("payload", {}).get("cwd") != ws: continue
-        prev = {k: 0 for k in keys}; msgs = []
-        for l in open(f):
-            try: d = json.loads(l)
-            except Exception: continue
-            pl = d.get("payload", {})
-            if pl.get("type") == "token_count" and pl.get("info"):
-                c = pl["info"]["total_token_usage"]; delta = {k: c.get(k, 0) - prev.get(k, 0) for k in keys}; prev = c
-                # the counter is cumulative; each event becomes the increment since the previous one
-                msgs.append((tsz(d["timestamp"]), {"input": delta["input_tokens"] - delta["cached_input_tokens"], "cache_read": delta["cached_input_tokens"],
-                                                   "cache_write": delta["cache_write_input_tokens"], "output": delta["output_tokens"], "cw5": 0, "cw1h": 0}))
-        if msgs: out.append({"id": f, "ws": ws, "start": tsz(head["timestamp"]), "msgs": msgs, "note": "deltas of the cumulative total_token_usage counter; reasoning tokens inside output"})
-    return out
-# Antigravity: protobuf-in-SQLite; field numbers verified 2026-09-12 (see reference/cli-adapters.md)
+def _logs(agent):
+    """Child-thread logs only: the orchestrator's own log holds every tag, inside its tool calls."""
+    t = tag(agent); out = []
+    for f in glob.glob(f"{T3}/logs/provider/events.thread-*"):
+        try:
+            if t in open(f, errors="replace").read(): out.append(f)
+        except OSError: pass
+    return sorted(out)
+def u_claude(agent):
+    msgs = []; models = set()
+    for f in _logs(agent):
+        buf = []   # per-request usage since the last result, used only when a turn was cut off before its result
+        for at, d in _events(f):
+            p = (d.get("event") or {}).get("payload") or {}
+            if p.get("type") == "stream_event" and (p.get("event") or {}).get("type") == "message_delta":
+                u = p["event"].get("usage") or {}; cc = {}
+                for it in u.get("iterations") or []: cc = it.get("cache_creation") or cc
+                buf.append((at, {"input": u.get("input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0), "cache_read": u.get("cache_read_input_tokens", 0),
+                                 "output": u.get("output_tokens", 0), "cw5": cc.get("ephemeral_5m_input_tokens", 0), "cw1h": cc.get("ephemeral_1h_input_tokens", 0)}))
+            elif p.get("type") == "result":
+                # The per-model block also counts requests the stream never shows (web search, compaction).
+                mu = p.get("model_usage_since_last_result") or {}
+                if mu:
+                    for m, v in mu.items():
+                        models.add(m)
+                        msgs.append((at, {"input": v.get("inputTokens", 0), "cache_write": v.get("cacheCreationInputTokens", 0), "cache_read": v.get("cacheReadInputTokens", 0),
+                                          "output": v.get("outputTokens", 0), "cw5": v.get("cacheCreationEphemeral5mInputTokens", 0), "cw1h": v.get("cacheCreationEphemeral1hInputTokens", 0)}))
+                else: msgs += buf
+                buf = []
+        msgs += buf
+    return msgs, "T3 provider log, per-turn model usage" + (f"; executed={','.join(sorted(models))}" if models else "")
+def u_codex(agent):
+    msgs = []
+    for f in _logs(agent):
+        prev = {}
+        for at, d in _events(f):
+            p = (d.get("event") or {}).get("payload") or {}
+            if p.get("method") != "thread/tokenUsage/updated": continue
+            pr = p.get("params") or {}; c = (pr.get("tokenUsage") or {}).get("total") or {}; q = prev.get(pr.get("threadId"), {})
+            dl = {k: c.get(k, 0) - q.get(k, 0) for k in ("inputTokens", "cachedInputTokens", "cacheWriteInputTokens", "outputTokens")}
+            prev[pr.get("threadId")] = c
+            if any(dl.values()):
+                # cachedInputTokens is a subset of inputTokens; reasoning tokens are inside outputTokens
+                msgs.append((at, {"input": dl["inputTokens"] - dl["cachedInputTokens"], "cache_read": dl["cachedInputTokens"], "cache_write": dl["cacheWriteInputTokens"],
+                                  "output": dl["outputTokens"], "cw5": 0, "cw1h": 0}))
+    return msgs, "T3 provider log, deltas of the cumulative thread token counter"
+# Antigravity: T3 logs no content for it, but keeps the CLI's own stores; usage is protobuf inside SQLite.
+# Field numbers verified 2026-09-12 and again through T3 on 2026-12-31 (see reference/providers.md).
 def _rv(b, i):
     s = r = 0
     while True:
@@ -112,139 +136,40 @@ def _leaves(t, path=""):
         if w == "msg": out.update(_leaves(v, p))
         elif w == "v": out[p] = v
     return out
-def a_agy(ws):
-    out = []; base = f"{HOME}/.gemini/antigravity-cli"
-    try:
-        c = sqlite3.connect(f"file:{base}/conversation_summaries.db?mode=ro", uri=True)
-        ids = [r[0] for r in c.execute("select conversation_id, workspace_uris from conversation_summaries") if f"file://{ws}" in (r[1] or "")]
-    except Exception: return out
-    for cid in ids:
-        f = f"{base}/conversations/{cid}.db"
-        if not os.path.isfile(f): continue
-        msgs = []
-        try: rows = sqlite3.connect(f"file:{f}?mode=ro", uri=True).execute("select metadata from steps order by idx")
-        except Exception: continue
-        for md, in rows:
-            if not md: continue
-            L = _leaves(_dec(md) or [])
-            if ".9.3" not in L or ".1.1" not in L: continue
-            msgs.append((dt.datetime.fromtimestamp(L[".1.1"], dt.timezone.utc), {"input": L.get(".9.2", 0), "cache_read": L.get(".9.5", 0), "output": L.get(".9.3", 0), "cache_write": 0, "cw5": 0, "cw1h": 0}))
-        if msgs: out.append({"id": f, "ws": ws, "start": msgs[0][0], "msgs": msgs, "note": "usage from steps.metadata field 9 (2 uncached, 5 cached, 3 output incl. thinking); implicit cache, no write charge"})
-    return out
-def _sum_session_file(f, t):
-    n = 0
-    for l in open(f):
-        try: d = json.loads(l)
-        except Exception: continue
-        if d.get("type") != "message": continue
-        m = d.get("message", {}); u = m.get("usage")
-        if m.get("role") != "assistant" or not u: continue
-        n += 1; add(t, {"input": u.get("input", 0), "output": u.get("output", 0), "cache_read": u.get("cacheRead", 0), "cache_write": u.get("cacheWrite", 0)})
-    return n
-def a_print(ws, acfg):
-    out = []; sdir = os.path.expanduser(acfg.get("session_dir", "")); adir = os.path.expanduser(acfg.get("artifacts_dir", "") or "")
-    for f in glob.glob(f"{sdir}/**/*.jsonl", recursive=True):
-        try: head = json.loads(open(f).readline())
-        except Exception: continue
-        if head.get("cwd") != ws or head.get("rlmDepth", 0) != 0: continue
-        try: start = tsz(head["timestamp"])
-        except Exception: start = dt.datetime.fromtimestamp(os.path.getmtime(f), dt.timezone.utc)
-        t = U(); _sum_session_file(f, t); subs = 0; first_user = ""
-        for l in open(f):
-            try: d = json.loads(l)
+def u_agy(agent):
+    msgs = []; t = tag(agent)
+    for base in glob.glob(f"{T3}/providers/antigravity/*/antigravity-acp"):
+        for tr in glob.glob(f"{base}/brain/*/.system_generated/logs/transcript_full.jsonl"):
+            try:
+                if t not in open(tr, errors="replace").read(): continue
+            except OSError: continue
+            cid = tr.split("/brain/")[1].split("/")[0]; f = f"{base}/conversations/{cid}.db"
+            if not os.path.isfile(f): continue
+            try: rows = sqlite3.connect(f"file:{f}?mode=ro", uri=True).execute("select metadata from steps order by idx").fetchall()
             except Exception: continue
-            if d.get("type") == "message" and d.get("message", {}).get("role") == "user":
-                first_user = json.dumps(d["message"].get("content"), ensure_ascii=False)[:3000]; break
-        rid = os.path.splitext(os.path.basename(f))[0]
-        # Sub-agent sessions live under session-artifacts/<root>/sub-*/...; the root never rolls them up.
-        if adir and os.path.isdir(os.path.join(adir, rid)):
-            for g in glob.glob(f"{adir}/{rid}/**/*.jsonl", recursive=True):
-                if os.path.basename(g).startswith("semantic"): continue
-                subs += 1 if _sum_session_file(g, t) else 0
-        out.append({"id": f, "ws": ws, "start": start, "total": t, "first_user": first_user, "note": f"root session + {subs} sub-agent file(s) from artifacts_dir"})
-    return out
-def artifacts_for(adapter, ws):
-    acfg = CFG["adapters"].get(adapter, {}); kind = acfg.get("kind", adapter)
-    if kind == "claude": return a_claude(ws)
-    if kind == "codex": return a_codex(ws)
-    if kind == "agy": return a_agy(ws)
-    if kind == "print": return a_print(ws, acfg)
-    return []
-# ---- attribution. Exact when the session-start note carries "artifact=<path>" (session.sh --locate);
-# otherwise agents and artifacts of one workspace are paired in start order (concurrent sessions of one
-# letter start seconds apart, so "closest preceding start" alone mis-assigns them). Print-mode artifacts
-# belong to the closest preceding prompt-sent whose window contains their start.
-SLACK = dt.timedelta(seconds=60)
-pinned = {}        # artifact id -> agent (interactive), from session-start notes
-pinned_phase = {}  # artifact id -> (agent, phase) (print-mode), from terminal-event notes
-for e in tl:
-    m = re.search(r"artifact=(\S+)", e.get("note", "") or "")
-    if not m: continue
-    if e["phase"] == "session": pinned[m.group(1)] = e["agent"]
-    else: pinned_phase[m.group(1)] = (e["agent"], e["phase"])
-def ws_agents(ws):
-    idx = {}
-    for a, (ad, st) in sessions.items():
-        if ws_of(a) == ws: idx[a] = st
-    for (a, p), d in phases.items():
-        if a not in idx and ws_of(a) == ws and d["windows"]: idx[a] = d["windows"][0][0]
-    return sorted(idx.items(), key=lambda kv: kv[1])
-def assign_interactive(arts, ws):
-    """One artifact per agent. Pins first; then the artifact whose messages fall in windows that belong to
-    this agent only (exclusive evidence); then start-order pairing for whatever is left."""
-    agents = ws_agents(ws); owner = {}; free = [a for a, _ in agents]
-    for art in arts:
-        if art["id"] in pinned and pinned[art["id"]] in free: owner[art["id"]] = pinned[art["id"]]; free.remove(pinned[art["id"]])
-    def wins(a): return [w for (ag, p), d in phases.items() if ag == a for w in d["windows"]]
-    W = {a: wins(a) for a, _ in agents}
-    def inside(t, ws_): return any(s <= t <= (e or t) for s, e, _ in ws_)
-    scores = []
-    for art in arts:
-        if art["id"] in owner: continue
-        for a in free:
-            excl = sum(1 for at, _ in art["msgs"] if inside(at, W[a]) and not any(inside(at, W[b]) for b in free if b != a))
-            if excl: scores.append((excl, art["id"], a))
-    for excl, aid, a in sorted(scores, reverse=True):
-        if aid not in owner and a in free: owner[aid] = a; free.remove(a)
-    rest = sorted((art for art in arts if art["id"] not in owner), key=lambda x: x["start"])
-    for art in rest:
-        cands = [(st, a) for a, st in agents if a in free and st - SLACK <= art["start"]] or [(st, a) for a, st in agents if st - SLACK <= art["start"]]
-        if not cands: continue
-        _, a = max(cands); owner[art["id"]] = a
-        if a in free: free.remove(a)
-    return owner
-def assign_print(art, wins):
-    if art["id"] in pinned_phase: return pinned_phase[art["id"]]
-    cands = [(w[0], a, p) for a, p, w in wins if w[0] - SLACK <= art["start"] <= (w[1] or art["start"])]
-    if not cands: return None
-    # concurrent tasks of one letter launch within seconds: prefer the window whose task name the prompt names
-    task_re = re.compile(r"research-(T\d+)$")  # hoisted: a backslash inside an f-string expression is a SyntaxError before Python 3.12
-    named = [c for c in cands if task_re.match(c[2]) and f"tasks/{task_re.match(c[2]).group(1)}-" in art.get("first_user", "")]
-    _, a, p = max(named or cands); return (a, p)
+            for md, in rows:
+                if not md: continue
+                L = _leaves(_dec(md) or [])
+                if ".9.3" not in L or ".1.1" not in L: continue
+                msgs.append((dt.datetime.fromtimestamp(L[".1.1"], dt.timezone.utc), {"input": L.get(".9.2", 0), "cache_read": L.get(".9.5", 0), "output": L.get(".9.3", 0), "cache_write": 0, "cw5": 0, "cw1h": 0}))
+    return msgs, "Antigravity conversation store, steps.metadata field 9 (2 uncached, 5 cached, 3 output incl. thinking); no cache-write charge"
+READERS = {"claudeAgent": u_claude, "codex": u_codex, "antigravity": u_agy}
 _cache = {}
 def agent_usage(agent, adapter):
-    """-> {phase: (usage, nfiles, notes)} for one agent, computed once per (adapter, ws)."""
-    ws = ws_of(agent); key = (adapter, ws)
-    if key not in _cache:
-        arts = artifacts_for(adapter, ws); kind = CFG["adapters"].get(adapter, {}).get("kind", adapter)
-        per = collections.defaultdict(lambda: collections.defaultdict(lambda: [U(), 0, set()]))  # agent -> phase -> [usage, files, notes]
-        wins = [(a, p, w) for (a, p), d in phases.items() if ws_of(a) == ws for w in d["windows"]]
-        owner = {} if kind == "print" else assign_interactive(arts, ws)
-        for art in arts:
-            if kind == "print":
-                ap = assign_print(art, wins)
-                if not ap: continue
-                a, p = ap; add(per[a][p][0], art["total"]); per[a][p][1] += 1; per[a][p][2].add(art["note"])
-            else:
-                a = owner.get(art["id"])
-                if not a: continue
-                for p, d in ((p, d) for (ag, p), d in phases.items() if ag == a):
-                    hit = False
-                    for at, u in art["msgs"]:
-                        if any(s <= at <= (e or at) for s, e, _ in d["windows"]): add(per[a][p][0], u); hit = True
-                    if hit: per[a][p][1] += 1; per[a][p][2].add(art["note"])
-        _cache[key] = per
-    return _cache[key].get(agent, {})
+    """-> {phase: (usage, nmsgs, notes)}. One agent is one T3 thread taking its prompts in order, so a usage record
+    belongs to the latest prompt sent before it; the terminal event is not a bound, because the orchestrator can settle late."""
+    if agent not in _cache:
+        rd = READERS.get(CFG["adapters"].get(adapter, {}).get("provider"))
+        msgs, note = rd(agent) if rd else ([], "")
+        starts = sorted((w[0], p) for (ag, p), d in phases.items() if ag == agent for w in d["windows"])
+        per = {}
+        for at, u in sorted(msgs, key=lambda x: x[0]):
+            own = [p for s, p in starts if s - SLACK <= at]
+            if not own: continue
+            e = per.setdefault(own[-1], [U(), 0, {note}]); add(e[0], u); e[1] += 1
+        _cache[agent] = per
+    return _cache[agent]
+SLACK = dt.timedelta(seconds=5)
 def cost_of(model, t):
     p = PRICING.get(model)
     if not p: return None
@@ -254,14 +179,10 @@ def cost_of(model, t):
         w = cw5 * p["cache_write_5m"] + cw1 * p.get("cache_write_1h", p["cache_write_5m"])
     else: w = cw * p.get("cache_write", p["input"])
     return (t["input"] * p["input"] + w + t["cache_read"] * p.get("cache_read", 0) + t["output"] * p["output"]) / 1e6
-if len(sys.argv) > 4 and sys.argv[1] == "--locate":
-    ad, ws, since = sys.argv[2], sys.argv[3], dt.datetime.fromtimestamp(float(sys.argv[4]) - 120, dt.timezone.utc)
-    arts = [a for a in artifacts_for(ad, ws) if a["start"] >= since]
-    print(max(arts, key=lambda a: a["start"])["id"] if arts else ""); sys.exit(0)
 if len(sys.argv) > 2 and sys.argv[1] == "--probe":
     a = sys.argv[2]; ad = next((d["adapter"] for (ag, p), d in phases.items() if ag == a), None) or sessions.get(a, ("-",))[0]
     per = agent_usage(a, ad); n = sum(v[1] for v in per.values()); tok = sum(v[0]["input"] + v[0]["cache_read"] + v[0]["cache_write"] + v[0]["output"] for v in per.values())
-    print(f"sessions={n} tokens={tok} adapter={ad} phases={list(per)}"); sys.exit(0)
+    print(f"records={n} tokens={tok} adapter={ad} phases={list(per)} logs={len(_logs(a))}"); sys.exit(0)
 # ---- assemble
 lines = []
 def emit(agent, adapter, phase, started, ended, wall, t, cost, src, notes):
@@ -282,8 +203,8 @@ for (a, p) in sorted(phases, key=lambda k: (ORDER.get(k[1].split("-T")[0], 99), 
     if len(ws_) > 1: notes.append(f"attempts={len(ws_)} (wall = last attempt; tokens/cost = all attempts)")
     u = agent_usage(a, d["adapter"]).get(p); t = u[0] if u else None; src = "session-log" if u else "unavailable"
     cost = cost_of(CFG["adapters"].get(d["adapter"], {}).get("model", ""), t) if u else None
-    if u: notes.append(f"{u[1]} session file(s)"); notes += sorted(u[2])
-    else: notes.append("no session log matched this workspace and window")
+    if u: notes.append(f"{u[1]} usage record(s)"); notes += sorted(u[2])
+    else: notes.append("no usage found for this agent's tag in the T3 logs")
     emit(a, d["adapter"], p, fmt(last[0]), fmt(last[1]) if last[1] else None, wall, t, cost, src, "; ".join(notes))
     if wall: sum_wall += wall
     if cost: sum_cost += cost

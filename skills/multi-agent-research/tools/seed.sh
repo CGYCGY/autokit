@@ -27,7 +27,7 @@ cp "$CONFIG" "$ORCH/config.json" 2>/dev/null
 for L in $(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["letters"]))' "$CONFIG"); do
   mkdir -p "$WORK/$L/tasks" "$WORK/$L/out"
   cp "$ROOT/prompts/tasks/"*.md "$WORK/$L/tasks/"
-  # reserve briefs used by research.sh when a brief times out ("Split on timeout:" line); not prompted otherwise
+  # reserve briefs the orchestrator runs when a brief times out ("Split on timeout:" line); not prompted otherwise
   if ls "$ROOT/prompts/tasks-split"/*.md >/dev/null 2>&1; then mkdir -p "$WORK/$L/tasks-split"; cp "$ROOT/prompts/tasks-split/"*.md "$WORK/$L/tasks-split/"; fi
   if [ -d "$ROOT/prior" ]; then mkdir -p "$WORK/$L/prior"; cp -L "$ROOT/prior"/*.md "$WORK/$L/prior/"; fi
 done

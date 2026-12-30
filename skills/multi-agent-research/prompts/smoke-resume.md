@@ -1,1 +1,1 @@
-Append a second line `RESUMED` to `smoke.txt` in the current directory. Do nothing else. Reply with the single word DONE.
+Append a second line `RESUMED` to `smoke.txt` in your working directory. Do nothing else. Reply with the single word DONE.

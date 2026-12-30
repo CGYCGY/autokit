@@ -17,7 +17,7 @@ A personal library of Claude Code skills and config for development workflows.
 | `funnel-review` | Audits a Malaysian property landing page's sales funnel: CTA variety and tracking, mobile conversion elements, unverified claims. | — |
 | `gen-agent` | Creates, updates, or audits Claude Code subagent definitions (`.claude/agents/*.md`). | — |
 | `gen-skill` | Creates, updates, or audits Claude Code skills and saved slash commands, including a keep/shrink/retire verdict on existing ones. | — |
-| `multi-agent-research` | Runs a blind multi-agent research pipeline inside Herdr with a judge, ranker, verifier and HTML report. | — |
+| `multi-agent-research` | Runs a blind multi-agent research pipeline through T3 Code child agents (Claude, Codex, Antigravity) with a judge, ranker, verifier and HTML report. | — |
 | `project-architect` | Generates the foundational docs/ set for a new project (overview, tech stack, data or content model, features, architecture, roadmap) from the owner's stack rulebook and five archetype templates. | — |
 
 ---
