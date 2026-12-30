@@ -14,7 +14,7 @@ Run from the project root with `bun ${CLAUDE_SKILL_DIR}/tools/setup.ts <command>
 | Command | Does |
 |---|---|
 | `link` | symlinks the vault config to this skill's `.env`; run once after `/library use` |
-| `doctor` | checks the config, both API keys and the Convex login; changes nothing |
+| `doctor` | checks the config, both API keys, which of Apple and Google are on, and the Convex login; changes nothing |
 | `compare <file>...` | says which env files hold the shared WorkOS values, by name only |
 | `run --env dev\|prod ...` | shows the plan; add `--apply` to carry it out |
 
@@ -46,7 +46,7 @@ Run from the project root with `bun ${CLAUDE_SKILL_DIR}/tools/setup.ts <command>
 
 ## Not automated
 
-Apple and Google connections are set once per WorkOS environment in the dashboard and shared by all apps. `bunx convex login` needs the user's browser once per machine.
+Apple and Google connections are set once per WorkOS environment in the dashboard and shared by all apps; staging having one says nothing about production. `bunx convex login` needs the user's browser once per machine.
 
 ## Config
 

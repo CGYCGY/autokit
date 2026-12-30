@@ -140,13 +140,30 @@ function link() {
   say('done', `linked ${CONFIG} -> ${VAULT_FILE}`);
 }
 
+// WorkOS has no API listing the providers; it answers 404 for one that is off.
+async function providerIsOn(clientId: string, uri: string, provider: string) {
+  const query = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: uri,
+    response_type: 'code',
+    provider,
+  });
+  const res = await fetch(
+    `https://api.workos.com/user_management/authorize?${query}`,
+    { redirect: 'manual', signal: AbortSignal.timeout(20_000) },
+  );
+  if (res.status !== 302 && res.status !== 404)
+    stop(`${provider} check: ${res.status}`);
+  return res.status === 302;
+}
+
 async function doctor() {
   const config = loadConfig();
   say('ok', 'config readable');
   if (!config.CONVEX_TEAM) say('FAIL', 'CONVEX_TEAM is empty');
   for (const env of ['dev', 'prod'] as const) {
     try {
-      const { apiKey } = workosKeys(config, env);
+      const { clientId, apiKey } = workosKeys(config, env);
       const redirects = await workosList<Redirect>(
         apiKey,
         'user_management/redirect_uris',
@@ -156,6 +173,11 @@ async function doctor() {
         'ok',
         `WorkOS ${env}: ${redirects.length} redirects, ${hooks.length} webhooks`,
       );
+      if (redirects[0])
+        for (const provider of ['AppleOAuth', 'GoogleOAuth']) {
+          const on = await providerIsOn(clientId, redirects[0].uri, provider);
+          say(on ? 'ok' : 'off', `WorkOS ${env} ${provider}`);
+        }
     } catch (err) {
       say('FAIL', `WorkOS ${env}: ${(err as Error).message}`);
       process.exitCode = 1;
