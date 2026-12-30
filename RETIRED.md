@@ -29,3 +29,7 @@ Last commit with these: `1787304`.
 | `gen-build-tester` | command | Generated a build-only reporting agent | Model does this from the request |
 | `gen-scout` | command | Generated a `/scout` exploration command | Superseded by the built-in Explore agent |
 | `update-docs` | command | Rewrote docs to match recent changes | Model does this from the request. Two house rules in it: docs describe the current state with no changelog sections, and link to code instead of pasting it |
+| `gen-prompt` | skill | Structured an idea into a prompt or saved command under a fixed section standard | Model writes prompts from the request; the command-file facts moved into `gen-skill` |
+| `astro-setup` | skill | Copied a bun + nginx Dockerfile for an Astro site, then handed off to `coolify-setup` | Only the Dockerfile choice was durable; the deployment manager generates that Dockerfile now |
+| `coolify-setup` | skill | Set up a project's first Coolify deployment by hand: `deploy/` scaffold, app, env vars, DNS, `deploy.sh`, optional GitHub Actions workflow | The `deploy-via-manager` skill does all of it and overwrites hand-written files. Its two config tools moved into `coolify` |
+| `team` | command | Spawned a `TeamCreate` team with a handoff chain | `TeamCreate` no longer exists, and the command forbade the `Agent` tool that replaced it |

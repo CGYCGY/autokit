@@ -1,6 +1,6 @@
 # autokit
 
-A personal library of Claude Code skills, commands, agents, and config for development workflows.
+A personal library of Claude Code skills and config for development workflows.
 
 ---
 
@@ -9,27 +9,16 @@ A personal library of Claude Code skills, commands, agents, and config for devel
 | Name | Description | Requires |
 |------|-------------|----------|
 | `api-testing` | Calls a project's REST API through the `api-call` CLI, which handles login, token refresh and auth headers. | — |
-| `astro-setup` | Creates a Dockerfile for an Astro static site (bun + nginx) and delegates hosting, DNS, and first deploy to `coolify-setup`. | `coolify-setup` |
-| `cloudflare` | Manages Cloudflare DNS records and Zero Trust tunnels. | — |
-| `cloudflare-tunnel-coolify` | Puts a Coolify VPS behind a Cloudflare Tunnel: tunnel, cloudflared service, ingress routes, DNS swap, firewall checklist. | `cloudflare`, `coolify` |
-| `coolify` | Operates an existing Coolify app: redeploy, logs, env vars, deployment status. | — |
-| `coolify-setup` | First-time Coolify deployment for a Dockerized project, with optional Cloudflare DNS. Requires `deploy/Dockerfile`. | `coolify`, `cloudflare` |
-| `expo-cloud-mac-builds` | Gotchas for building and testing an Expo + EAS app on a rented cloud Mac. | — |
+| `cloudflare` | Manages Cloudflare DNS records and Zero Trust tunnels (cloudflared) through the API. | — |
+| `cloudflare-tunnel-coolify` | Puts a Coolify VPS behind a Cloudflare Tunnel so ports 80/443 can be closed - tunnel, cloudflared as a Coolify service, ingress routes, DNS swap, firewall checklist. | `cloudflare`, `coolify`, `coolify-setup` |
+| `coolify` | Operates Coolify through its API outside of a deploy - app logs, env vars, deployment status, domain, resource limits, one-click services, extra apps in a project. Use when the user wants to inspect or change something on Coolify; deploying a project is deploy-via-manager's job. | — |
+| `expo-cloud-mac-builds` | Environment-level failures when building or running an Expo + EAS app, especially on a rented/cloud Mac over SSH (Metro unreachable, Apple login or PREPARE_CREDENTIALS failures, brew missing) and in EAS builds generally (env vars missing or failing validation, Sentry upload phase, offline builds without Metro). | — |
 | `frontend-review` | Audits a React + Tailwind theme system against the house rules: semantic tokens, one ThemeProvider, dark-mode contrast, config alignment. | — |
 | `funnel-review` | Audits a Malaysian property landing page's sales funnel: CTA variety and tracking, mobile conversion elements, unverified claims. | — |
-| `gen-agent` | Creates and updates Claude Code agents from user ideas. | — |
-| `gen-prompt` | Structures user ideas into prompts and saved commands. | — |
-| `gen-skill` | Creates, updates, or audits Claude Code skills, including a keep/shrink/retire verdict on existing ones. | — |
+| `gen-agent` | Creates, updates, or audits Claude Code subagent definitions (`.claude/agents/*.md`). | — |
+| `gen-skill` | Creates, updates, or audits Claude Code skills and saved slash commands, including a keep/shrink/retire verdict on existing ones. | — |
 | `multi-agent-research` | Runs a blind multi-agent research pipeline inside Herdr with a judge, ranker, verifier and HTML report. | — |
-| `project-architect` | Generates foundational project docs from one of five archetypes, with the stack rules as the source of truth. | — |
-
----
-
-## Commands
-
-| Name | Description | Requires |
-|------|-------------|----------|
-| `team` | Spawns a `TeamCreate`-based team to handle the given task. Orchestrates members via `SendMessage` instead of the `Agent` tool. | — |
+| `project-architect` | Generates the foundational docs/ set for a new project (overview, tech stack, data or content model, features, architecture, roadmap) from the owner's stack rulebook and five archetype templates. | — |
 
 ---
 
