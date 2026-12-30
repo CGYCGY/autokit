@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """metrics.py            : build $ORCH/metrics.jsonl (+ copy to $ROOT/metrics.jsonl) from timeline.jsonl
                           and T3 Code's provider logs, priced from reference/pricing.json.
    metrics.py --probe A  : print "records=N tokens=T" for agent A over all its prompts (smoke test).
@@ -157,19 +161,19 @@ READERS = {"claudeAgent": u_claude, "codex": u_codex, "antigravity": u_agy}
 _cache = {}
 def agent_usage(agent, adapter):
     """-> {phase: (usage, nmsgs, notes)}. One agent is one T3 thread taking its prompts in order, so a usage record
-    belongs to the latest prompt sent before it; the terminal event is not a bound, because the orchestrator can settle late."""
+    belongs to the latest prompt sent before it; the terminal event is not a bound, because the orchestrator can settle late.
+    No slack on the comparison: a Claude turn logs its usage at its end, seconds before the next prompt is composed."""
     if agent not in _cache:
         rd = READERS.get(CFG["adapters"].get(adapter, {}).get("provider"))
         msgs, note = rd(agent) if rd else ([], "")
         starts = sorted((w[0], p) for (ag, p), d in phases.items() if ag == agent for w in d["windows"])
         per = {}
         for at, u in sorted(msgs, key=lambda x: x[0]):
-            own = [p for s, p in starts if s - SLACK <= at]
+            own = [p for s, p in starts if s <= at]
             if not own: continue
             e = per.setdefault(own[-1], [U(), 0, {note}]); add(e[0], u); e[1] += 1
         _cache[agent] = per
     return _cache[agent]
-SLACK = dt.timedelta(seconds=5)
 def cost_of(model, t):
     p = PRICING.get(model)
     if not p: return None

@@ -16,7 +16,7 @@
   "adapters": {
     "claude": {
       "provider": "claudeAgent",
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "options": {
         "effort": "high"
       },
@@ -24,7 +24,7 @@
     },
     "codex": {
       "provider": "codex",
-      "model": "gpt-6.2-sol",
+      "model": "gpt-6.3-astra",
       "options": {
         "reasoningEffort": "high"
       },
@@ -32,7 +32,7 @@
     },
     "agy": {
       "provider": "antigravity",
-      "model": "gemini-helium",
+      "model": "gemini-4-neon",
       "options": {
         "thought_level": "high"
       },

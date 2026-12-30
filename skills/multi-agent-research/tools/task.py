@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """task.py : the bookkeeping around one prompt to one T3 Code child agent. It never talks to T3 itself;
 the orchestrator makes the delegate_task / t3_thread_send / task_cancel calls with what this prints.
 

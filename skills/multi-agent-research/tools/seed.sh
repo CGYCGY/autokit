@@ -15,7 +15,7 @@ if [ -n "$prior" ]; then
   mkdir -p "$ROOT/prior"; cp -L "$prior"/*.md "$ROOT/prior/" 2>/dev/null || { echo "no *.md in $prior" >&2; exit 1; }
 fi
 if [ ! -f "$ORCH/mapping.json" ]; then
-  python3 - "$CONFIG" "$ORCH/mapping.json" <<'PY' || { echo "mapping not written; run not seeded" >&2; exit 1; }
+  py - "$CONFIG" "$ORCH/mapping.json" <<'PY' || { echo "mapping not written; run not seeded" >&2; exit 1; }
 import json,random,sys
 c=json.load(open(sys.argv[1])); L=c["letters"]; R=c["researchers"]
 assert len(L)==len(R), "letters and researchers must have the same length"
@@ -24,7 +24,7 @@ PY
   echo "mapping written (orchestrator-only): $ORCH/mapping.json"
 fi
 cp "$CONFIG" "$ORCH/config.json" 2>/dev/null
-for L in $(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["letters"]))' "$CONFIG"); do
+for L in $(py -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["letters"]))' "$CONFIG"); do
   mkdir -p "$WORK/$L/tasks" "$WORK/$L/out"
   cp "$ROOT/prompts/tasks/"*.md "$WORK/$L/tasks/"
   # reserve briefs the orchestrator runs when a brief times out ("Split on timeout:" line); not prompted otherwise
@@ -32,6 +32,6 @@ for L in $(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1
   if [ -d "$ROOT/prior" ]; then mkdir -p "$WORK/$L/prior"; cp -L "$ROOT/prior"/*.md "$WORK/$L/prior/"; fi
 done
 mkdir -p "$ROOT/research"
-(shopt -s nullglob; python3 "$SKILL_DIR/tools/scrub.py" --check "$ROOT/prompts/tasks/"*.md "$ROOT/prompts/tasks-split/"*.md "$ROOT/prompts/"*.md | tail -1)
+(shopt -s nullglob; py "$SKILL_DIR/tools/scrub.py" --check "$ROOT/prompts/tasks/"*.md "$ROOT/prompts/tasks-split/"*.md "$ROOT/prompts/"*.md | tail -1)
 [ -s "$ORCH/timeline.jsonl" ] || tl run - all start "seeded"
 echo "run '$RUN': $ROOT ; workspaces under $WORK"

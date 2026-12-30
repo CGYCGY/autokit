@@ -1,7 +1,35 @@
 {
- "retrieved_at": "2026-12-04",
+ "retrieved_at": "2026-12-31",
  "unit": "USD per 1M tokens",
  "models": {
+  "claude-opus-5-6": {
+   "tool": "claude-code",
+   "input": 4.0,
+   "cache_write_5m": 5.0,
+   "cache_write_1h": 8.0,
+   "cache_read": 0.2,
+   "output": 20.0,
+   "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "notes": "Rates fetched 2026-12-31, the same as Opus 5.5. Cache reads are 0.05x input on this model, not the usual 0.1x. The full 1M context is at standard rates. Cache writes priced by TTL as recorded in the session log (ephemeral_5m vs ephemeral_1h); if the split is absent the 5m rate is used."
+  },
+  "gpt-6.3-astra": {
+   "tool": "codex",
+   "input": 8.0,
+   "cache_write": 10.0,
+   "cache_read": 0.4,
+   "output": 40.0,
+   "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+   "notes": "Standard rates fetched 2026-12-31 for requests up to 272K input tokens; above that, input and cache rates double and output is 1.5x for the whole request, which this flat table does not model. cache_write is the 30-minute retention rate (12-hour is $20). Codex reports cached_input_tokens as a subset of input_tokens; cost = (input - cached)*input + cached*cache_read + cache_write_input_tokens*cache_write + (output incl. reasoning)*output."
+  },
+  "gemini-4-neon": {
+   "tool": "antigravity",
+   "input": 3.0,
+   "cache_write": 0.0,
+   "cache_read": 0.15,
+   "output": 15.0,
+   "source": "https://aistudio.google.com/docs/pricing",
+   "notes": "Gemini 4 Neon paid tier, standard (non-batch) rates fetched 2026-12-31: input $3.00, implicit context-cache read $0.15, output $15.00 incl. thinking, flat across the 1M context. Implicit caching only, so cache_write is 0; the pricing page announces a cache-write charge of 1.25x input on Gemini 4 models from 2027-01-12, so re-check then. Notional only: Antigravity is subscription-billed."
+  },
   "claude-opus-5-5": {
    "tool": "claude-code",
    "input": 4.0,
@@ -10,7 +38,7 @@
    "cache_read": 0.2,
    "output": 20.0,
    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
-   "notes": "Rates fetched 2026-12-04. Cache reads are 0.05x input on this model, not the usual 0.1x. Opus 5.5 is the current Opus, so Claude Code `--model opus` is expected to resolve to it; not yet confirmed in a pane status line. Cache writes priced by TTL as recorded in the session log (ephemeral_5m vs ephemeral_1h); if the split is absent the 5m rate is used."
+   "notes": "Kept for re-pricing runs made on this model. Rates fetched 2026-12-04. Cache reads are 0.05x input on this model, not the usual 0.1x. Opus 5.5 is the current Opus, so Claude Code `--model opus` is expected to resolve to it; not yet confirmed in a pane status line. Cache writes priced by TTL as recorded in the session log (ephemeral_5m vs ephemeral_1h); if the split is absent the 5m rate is used."
   },
   "claude-opus-5": {
    "tool": "claude-code",
@@ -29,7 +57,7 @@
    "cache_read": 0.1,
    "output": 10.0,
    "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
-   "notes": "Standard rates fetched 2026-12-04 for requests up to 272K input tokens; above that, input and cache rates double and output is 1.5x for the whole request, which this flat table does not model. cache_write is the 30-minute retention rate. Codex reports cached_input_tokens as a subset of input_tokens; cost = (input - cached)*input + cached*cache_read + cache_write_input_tokens*cache_write + (output incl. reasoning)*output."
+   "notes": "Kept for re-pricing runs made on this model. Standard rates fetched 2026-12-04 for requests up to 272K input tokens; above that, input and cache rates double and output is 1.5x for the whole request, which this flat table does not model. cache_write is the 30-minute retention rate. Codex reports cached_input_tokens as a subset of input_tokens; cost = (input - cached)*input + cached*cache_read + cache_write_input_tokens*cache_write + (output incl. reasoning)*output."
   },
   "gpt-5.6-sol": {
    "tool": "codex",
@@ -71,7 +99,7 @@
    "cache_read": 0.075,
    "output": 7.5,
    "source": "https://aistudio.google.com/docs/pricing",
-   "notes": "Gemini Helium paid tier, standard (non-batch) rates fetched 2026-12-31: input $1.50, implicit context-cache read $0.075, output $7.50 incl. thinking, the same as Gemini 4 Hydrogen, which it replaced as Antigravity's fast model. Implicit caching only, so cache_write is 0; the pricing page announces a cache-write charge of 1.25x input on Gemini 4 models from 2027-01-12, so re-check then. Notional only: Antigravity is subscription-billed."
+   "notes": "Kept for re-pricing runs made on this model. Gemini Helium paid tier, standard (non-batch) rates fetched 2026-12-31: input $1.50, implicit context-cache read $0.075, output $7.50 incl. thinking, the same as Gemini 4 Hydrogen, which it replaced as Antigravity's fast model. Implicit caching only, so cache_write is 0; the pricing page announces a cache-write charge of 1.25x input on Gemini 4 models from 2027-01-12, so re-check then. Notional only: Antigravity is subscription-billed."
   },
   "gemini-4-hydrogen": {
    "tool": "antigravity",

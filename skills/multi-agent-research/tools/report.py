@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
 """report.py [OUT.html] : self-contained post-mortem of the run from timeline.jsonl, metrics.jsonl,
 notes.md and mapping.json. Sections: summary, per-phase time and cost, per-model time and cost, per-agent table, incidents
 (failed/timeout events with their notes), inconsistencies. No JS, no external resources."""

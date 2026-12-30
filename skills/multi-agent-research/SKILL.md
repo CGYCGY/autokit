@@ -17,7 +17,7 @@ You are the orchestrator, and this only works inside T3 Code: every agent is a c
 - `$WORK` = `$ROOT/workspaces` (one dir per letter or role, deleted at close), `$ORCH` = `$ROOT/.orchestrator`, `$STATE` = `$ORCH/state`
 - Config: `${CLAUDE_SKILL_DIR}/config.json`. If missing, copy `config.json.example`. `seed.sh` snapshots it to `$ORCH/config.json`, and from then on the run reads only the snapshot (`MAR_CONFIG=<file>` overrides both).
 
-These names are notation: shell state does not persist between Bash calls, so prefix each command with the title, `RUN=<title> python3 $T/…`. A title is a lowercase slug of `[a-z0-9.-]`, at most 40 characters, starting with a letter or digit. `ROOT=<dir>` instead of `RUN` addresses a run stored elsewhere.
+These names are notation: shell state does not persist between Bash calls, so prefix each command with the title, `RUN=<title> uv run $T/…`. A title is a lowercase slug of `[a-z0-9.-]`, at most 40 characters, starting with a letter or digit. `ROOT=<dir>` instead of `RUN` addresses a run stored elsewhere.
 
 ## One prompt, start to finish
 
@@ -37,12 +37,12 @@ Every prompt to every agent goes through these steps; the workflows only say whi
 |---|---|
 | `bash $T/seed.sh [PRIOR_DIR]` | Blind mapping, workspaces, run-start event. Copies `PRIOR_DIR/*.md` in as `prior/`. Refuses a started title unless `RESUME=1`. |
 | `bash $T/preflight.sh` | Config, briefs, blindness, adapters, pricing, T3 logs, disk. FAIL blocks, WARN does not. |
-| `python3 $T/task.py …` | The steps above, plus `nudge AGENT PHASE` and `status`. `--fresh` on `research`/`send` forgets the agent's thread, so the prompt goes to a new child. `--timeout S` overrides the phase's value from `timeouts_s`. |
+| `uv run $T/task.py …` | The steps above, plus `nudge AGENT PHASE` and `status`. `--fresh` on `research`/`send` forgets the agent's thread, so the prompt goes to a new child. `--timeout S` overrides the phase's value from `timeouts_s`. |
 | `bash $T/smoke.sh init` / `check [ADAPTER...]` | Reset the throwaway run `runs/_smoke`; print one row per adapter (output, resume, usage). |
-| `python3 $T/scrub.py SRC DST LABEL` / `--check PATH...` | Drops lines naming a model or tool outside URLs and logs them to `$ORCH/notes.md`; `--check` exits 1 on a hit. |
+| `uv run $T/scrub.py SRC DST LABEL` / `--check PATH...` | Drops lines naming a model or tool outside URLs and logs them to `$ORCH/notes.md`; `--check` exits 1 on a hit. |
 | `bash $T/timeline.sh AGENT MODEL PHASE EVENT [NOTE]` | The only way to add an event by hand. MODEL is an adapter name or `-`. |
-| `python3 $T/metrics.py [--probe AGENT]` | Rebuilds `metrics.jsonl` from the timeline and T3 Code's provider logs. Unmeasured is null, never estimated. |
-| `python3 $T/report.py [OUT.html]` | Post-mortem page, default `$ROOT/run-report.html`. Incidents are in section 4. |
+| `uv run $T/metrics.py [--probe AGENT]` | Rebuilds `metrics.jsonl` from the timeline and T3 Code's provider logs. Unmeasured is null, never estimated. |
+| `uv run $T/report.py [OUT.html]` | Post-mortem page, default `$ROOT/run-report.html`. Incidents are in section 4. |
 
 Agent names: `res-<letter>-<task>` for a researcher (one child per brief, all in the letter's workspace), the role name for everything else. Phases: `research-T<n>`, `merge`, `judge-pass1`, `rebuttal`, `judge-pass2`, `ranking`, `verify`, `html`.
 
