@@ -12,9 +12,9 @@ RECORD_ID="${1:?Usage: $0 <record-id>}"
 
 API="https://api.cloudflare.com/client/v4"
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${CF_TOKEN}" \
-  -X DELETE "${API}/zones/${ZONE_ID}/dns_records/${RECORD_ID}")
+  -X DELETE "${API}/zones/${ZONE_ID}/dns_records/${RECORD_ID}") || { echo "$response" >&2; exit 1; }
 
 deleted_id=$(echo "$response" | jq -r '.result.id // empty')
 

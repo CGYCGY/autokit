@@ -13,11 +13,11 @@ PROJECT_NAME="${1:?Usage: $0 <project-name>}"
 
 API="${COOLIFY_URL}/api/v1"
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
   -X POST "${API}/projects" \
-  -d "{\"name\": \"${PROJECT_NAME}\", \"description\": \"Created by coolify-setup\"}")
+  -d "{\"name\": \"${PROJECT_NAME}\", \"description\": \"Created by the coolify skill\"}") || { echo "$response" >&2; exit 1; }
 
 uuid=$(echo "$response" | jq -r '.uuid')
 

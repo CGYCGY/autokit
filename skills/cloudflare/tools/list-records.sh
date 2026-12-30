@@ -20,9 +20,9 @@ while true; do
   [ -n "$FILTER_TYPE" ] && query="${query}&type=${FILTER_TYPE}"
   [ -n "$FILTER_NAME" ] && query="${query}&name=${FILTER_NAME}"
 
-  response=$(curl -sf \
+  response=$(curl -sS --fail-with-body \
     -H "Authorization: Bearer ${CF_TOKEN}" \
-    "$query")
+    "$query") || { echo "$response" >&2; exit 1; }
 
   success=$(echo "$response" | jq -r '.success')
   if [ "$success" != "true" ]; then

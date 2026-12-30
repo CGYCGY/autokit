@@ -12,9 +12,9 @@ DOMAIN="${1:?Usage: $0 <domain>}"
 
 API="https://api.cloudflare.com/client/v4"
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${CF_TOKEN}" \
-  "${API}/zones?name=${DOMAIN}")
+  "${API}/zones?name=${DOMAIN}") || { echo "$response" >&2; exit 1; }
 
 success=$(echo "$response" | jq -r '.success')
 if [ "$success" != "true" ]; then

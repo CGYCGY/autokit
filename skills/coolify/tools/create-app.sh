@@ -26,7 +26,7 @@ API="${COOLIFY_URL}/api/v1"
 
 # Resolve exposed port: env var override > Dockerfile EXPOSE > default 80
 if [ -z "${EXPOSED_PORT:-}" ] && [ -f "deploy/Dockerfile" ]; then
-  EXPOSED_PORT=$(grep -i '^EXPOSE' deploy/Dockerfile | tail -1 | awk '{print $2}' | tr -d '[:space:]')
+  EXPOSED_PORT=$(grep -i '^EXPOSE' deploy/Dockerfile | tail -1 | awk '{print $2}' | tr -d '[:space:]' || true)
 fi
 EXPOSED_PORT="${EXPOSED_PORT:-80}"
 
@@ -34,10 +34,10 @@ EXPOSED_PORT="${EXPOSED_PORT:-80}"
 if [ -n "$ENV_NAME_ARG" ]; then
   ENV_NAME="$ENV_NAME_ARG"
 else
-  ENV_NAME=$(curl -sf \
+  environments=$(curl -sS --fail-with-body \
     -H "Authorization: Bearer ${TOKEN}" \
-    "${API}/projects/${PROJECT_UUID}/environments" \
-    | jq -r '.[0].name')
+    "${API}/projects/${PROJECT_UUID}/environments") || { echo "$environments" >&2; exit 1; }
+  ENV_NAME=$(echo "$environments" | jq -r '.[0].name')
 
   if [ -z "$ENV_NAME" ] || [ "$ENV_NAME" = "null" ]; then
     ENV_NAME="production"
@@ -68,11 +68,11 @@ PAYLOAD=$(jq -n \
     instant_deploy: $instant_deploy
   } + (if $ports_mappings != "" then {ports_mappings: $ports_mappings} else {} end)')
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
   -X POST "${API}/applications/dockerimage" \
-  -d "$PAYLOAD")
+  -d "$PAYLOAD") || { echo "$response" >&2; exit 1; }
 
 uuid=$(echo "$response" | jq -r '.uuid')
 
@@ -98,12 +98,12 @@ if [ -n "$PERSISTENT_STORAGES" ]; then
       --arg name "$vol_name" \
       --arg mount "$mount_path" \
       '{type: $type, name: $name, mount_path: $mount}')
-    storage_resp=$(curl -sf \
+    storage_resp=$(curl -sS --fail-with-body \
       -H "Authorization: Bearer ${TOKEN}" \
       -H "Content-Type: application/json" \
       -X POST "${API}/applications/${uuid}/storages" \
       -d "$storage_payload") || {
-      echo "Warning: failed to attach storage '${vol_name}:${mount_path}' (app UUID: ${uuid})" >&2
+      echo "Warning: failed to attach storage '${vol_name}:${mount_path}' (app UUID: ${uuid}): ${storage_resp}" >&2
       continue
     }
     if ! echo "$storage_resp" | jq -e '.uuid // .id // .name' > /dev/null 2>&1; then
@@ -114,9 +114,10 @@ fi
 
 # Construct webhook URL and update .env.deploy
 WEBHOOK_URL="${COOLIFY_URL}/api/v1/deploy?uuid=${uuid}&force=false"
-sed -i '/^COOLIFY_WEBHOOK_URL=/d' deploy/.env.deploy
+# BSD sed (macOS) requires a suffix after -i; GNU sed accepts one.
+sed -i.bak '/^COOLIFY_WEBHOOK_URL=/d' deploy/.env.deploy && rm -f deploy/.env.deploy.bak
 echo "COOLIFY_WEBHOOK_URL=\"${WEBHOOK_URL}\"" >> deploy/.env.deploy
-sed -i '/^COOLIFY_APP_UUID=/d' deploy/.env.deploy
+sed -i.bak '/^COOLIFY_APP_UUID=/d' deploy/.env.deploy && rm -f deploy/.env.deploy.bak
 echo "COOLIFY_APP_UUID=${uuid}" >> deploy/.env.deploy
 
 echo "$uuid"

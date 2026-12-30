@@ -44,7 +44,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   else
     data+=","
   fi
-  data+="{\"key\":\"${key}\",\"value\":\"${value}\",\"is_preview\":false,\"is_build_time\":false}"
+  data+="{\"key\":\"${key}\",\"value\":\"${value}\",\"is_preview\":false}"
 done < "$ENV_FILE"
 data+="]"
 
@@ -53,11 +53,12 @@ if [ "$data" = "[]" ]; then
   exit 0
 fi
 
-response=$(curl -sf \
+# Coolify serves this route on PATCH only; POST returns 404.
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
-  -X POST "${API}/applications/${APP_UUID}/envs/bulk" \
-  -d "{\"data\":${data}}")
+  -X PATCH "${API}/applications/${APP_UUID}/envs/bulk" \
+  -d "{\"data\":${data}}") || { echo "$response" >&2; exit 1; }
 
 if echo "$response" | jq -e '.message' > /dev/null 2>&1; then
   echo "Env vars set: $(echo "$response" | jq -r '.message')"

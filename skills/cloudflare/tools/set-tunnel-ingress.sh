@@ -27,7 +27,9 @@ API="https://api.cloudflare.com/client/v4"
 # Lines starting with # and blank lines are ignored.
 INGRESS=$(jq -n '[]')
 
-while IFS=$'\t' read -r hostname service origin_sn no_tls_verify || [ -n "$hostname" ]; do
+# Tab is IFS whitespace, so read would merge the two tabs around an empty column;
+# the unit separator is not.
+while IFS=$'\037' read -r hostname service origin_sn no_tls_verify || [ -n "$hostname" ]; do
   # Skip blanks and comments
   [ -z "${hostname// }" ] && continue
   case "$hostname" in \#*) continue ;; esac
@@ -54,7 +56,7 @@ while IFS=$'\t' read -r hostname service origin_sn no_tls_verify || [ -n "$hostn
   fi
 
   INGRESS=$(echo "$INGRESS" | jq --argjson e "$entry" '. + [$e]')
-done < "$ROUTES_FILE"
+done < <(tr '\t' '\037' < "$ROUTES_FILE")
 
 if [ "$(echo "$INGRESS" | jq 'length')" -eq 0 ]; then
   echo "Error: no routes parsed from ${ROUTES_FILE}" >&2
@@ -70,11 +72,11 @@ fi
 
 BODY=$(jq -n --argjson ingress "$INGRESS" '{config: {ingress: $ingress}}')
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${CF_TOKEN}" \
   -H "Content-Type: application/json" \
   -X PUT "${API}/accounts/${ACCOUNT_ID}/cfd_tunnel/${TUNNEL_ID}/configurations" \
-  -d "$BODY")
+  -d "$BODY") || { echo "$response" >&2; exit 1; }
 
 success=$(echo "$response" | jq -r '.success')
 if [ "$success" != "true" ]; then

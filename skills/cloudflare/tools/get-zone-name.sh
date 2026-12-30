@@ -11,9 +11,9 @@ ZONE_ID="${CLOUDFLARE_ZONE_ID:?Set CLOUDFLARE_ZONE_ID in deploy/.env.deploy}"
 
 API="https://api.cloudflare.com/client/v4"
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${CF_TOKEN}" \
-  "${API}/zones/${ZONE_ID}")
+  "${API}/zones/${ZONE_ID}") || { echo "$response" >&2; exit 1; }
 
 success=$(echo "$response" | jq -r '.success')
 

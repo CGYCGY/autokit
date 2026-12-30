@@ -21,10 +21,10 @@ API="${COOLIFY_URL}/api/v1"
 if [ -n "$ENV_NAME_ARG" ]; then
   ENV_NAME="$ENV_NAME_ARG"
 else
-  ENV_NAME=$(curl -sf \
+  environments=$(curl -sS --fail-with-body \
     -H "Authorization: Bearer ${TOKEN}" \
-    "${API}/projects/${PROJECT_UUID}/environments" \
-    | jq -r '.[0].name')
+    "${API}/projects/${PROJECT_UUID}/environments") || { echo "$environments" >&2; exit 1; }
+  ENV_NAME=$(echo "$environments" | jq -r '.[0].name')
 
   if [ -z "$ENV_NAME" ] || [ "$ENV_NAME" = "null" ]; then
     ENV_NAME="production"
@@ -47,11 +47,11 @@ PAYLOAD=$(jq -n \
     instant_deploy: $instant_deploy
   }')
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
   -X POST "${API}/services" \
-  -d "$PAYLOAD")
+  -d "$PAYLOAD") || { echo "$response" >&2; exit 1; }
 
 uuid=$(echo "$response" | jq -r '.uuid // .service_uuid // empty')
 

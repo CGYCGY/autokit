@@ -21,11 +21,11 @@ BODY=$(jq -n \
   --arg secret "$TUNNEL_SECRET" \
   '{name: $name, config_src: "cloudflare", tunnel_secret: $secret}')
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${CF_TOKEN}" \
   -H "Content-Type: application/json" \
   -X POST "${API}/accounts/${ACCOUNT_ID}/cfd_tunnel" \
-  -d "$BODY")
+  -d "$BODY") || { echo "$response" >&2; exit 1; }
 
 success=$(echo "$response" | jq -r '.success')
 if [ "$success" != "true" ]; then

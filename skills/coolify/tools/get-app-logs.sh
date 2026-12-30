@@ -14,10 +14,14 @@ LINES="${2:-100}"
 
 API="${COOLIFY_URL}/api/v1"
 
-response=$(curl -sf \
+response=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer ${TOKEN}" \
   "${API}/applications/${APP_UUID}/logs?lines=${LINES}") || {
-  echo "Error: failed to fetch logs for app ${APP_UUID}" >&2
+  if echo "$response" | jq -r '.message? // empty' 2>/dev/null | grep -qiE "not support|unavailable"; then
+    echo "Error: log fetching is not supported by this Coolify instance" >&2
+    exit 2
+  fi
+  echo "Error: failed to fetch logs for app ${APP_UUID}: ${response}" >&2
   exit 1
 }
 

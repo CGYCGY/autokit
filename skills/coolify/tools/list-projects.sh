@@ -11,7 +11,7 @@ TOKEN="${COOLIFY_API_TOKEN:?Set COOLIFY_API_TOKEN in deploy/.env.deploy}"
 
 API="${COOLIFY_URL}/api/v1"
 
-response=$(curl -sf -H "Authorization: Bearer ${TOKEN}" "${API}/projects")
+response=$(curl -sS --fail-with-body -H "Authorization: Bearer ${TOKEN}" "${API}/projects") || { echo "$response" >&2; exit 1; }
 
 echo "$response" | jq -r '.[] | "\(.uuid)\t\(.name)\t\(.description // "N/A")"' | while IFS=$'\t' read -r uuid name desc; do
   echo "${uuid}|${name}|${desc}"
