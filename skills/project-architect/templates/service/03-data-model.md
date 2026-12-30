@@ -1,6 +1,6 @@
 # Data Model
 
-Only include this doc if the service owns persistent state. Many specialist services are stateless (compute on input, return output, write to caller's DB). If stateless, write "None — service is stateless; results written back to caller via Convex HTTP action / DB" and skip the rest.
+<!-- Many specialist services are stateless (compute on input, return output, write to caller's DB). If this one is, replace everything below with "None — service is stateless; results written back to caller via Convex HTTP action / DB". -->
 
 ## Storage
 

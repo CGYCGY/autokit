@@ -1,6 +1,6 @@
 # Tech Stack
 
-Archetype: **App on Postgres** (Convex opt-out per §4). Picks below are defaults. Do not deviate unless a §10 red flag fires.
+Archetype: **App on Postgres** (Convex opt-out per §4). Picks below are defaults. Deviate only on a §10 red flag or a user override (§15).
 
 ## Application
 
@@ -29,8 +29,8 @@ Archetype: **App on Postgres** (Convex opt-out per §4). Picks below are default
 | Capability | Default | Climb to | Trigger |
 |---|---|---|---|
 | Background jobs | trigger.dev | BullMQ + Valkey | §9 — trigger.dev features insufficient |
-| Cache / queue infra | Valkey (only when BullMQ or explicit cache need) | — | §4, §14 — never Redis |
-| Rate limiting | `@upstash/ratelimit` + Valkey | — | §4 |
+| Cache / queue infra | Valkey (only when BullMQ, rate limiting or explicit cache need) | — | §4, §14 — never Redis |
+| Rate limiting | `rate-limiter-flexible` + Valkey | — | §4 |
 | Search | Postgres FTS + `pg_trgm` | Meilisearch → Typesense | §7 — typo tolerance / faceting needed |
 | Vector search | Postgres + pgvector | Qdrant | §8 — scale or filtering exceeds pgvector |
 | Specialist work | Server-side TS in Next.js | Go service (default) / Python service (§6 trigger) | §6 — Python-only library or CPU/throughput exceeds Node |
@@ -40,7 +40,7 @@ Archetype: **App on Postgres** (Convex opt-out per §4). Picks below are default
 | Concern | Choice | Reason |
 |---|---|---|
 | Email (transactional) | Resend | §12 |
-| Payments | Paddle (Merchant of Record) | §11 — Stripe forbidden until MoR |
+| Payments | Paddle (Merchant of Record) | §11 — Stripe only with user approval and a tax solution |
 | Hosting | Self-hosted | §1 — no paid hosting unless approved |
 
 ## Tooling
@@ -52,8 +52,8 @@ Archetype: **App on Postgres** (Convex opt-out per §4). Picks below are default
 | Vitest | Unit tests (§3) |
 | Playwright | E2E tests (§3) |
 | `@t3-oss/env-nextjs` + Zod | Env var validation (§3) |
-| Lefthook | Git hooks (§3, §14 — never Husky; install via root `postinstall: "GIT_CONFIG_GLOBAL=/dev/null lefthook install \|\| true"` with `no_auto_install: true` in `lefthook.yml`; never `lefthook install -f`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
-| Vite or Bun build | Build tool (§3, §14 — never Webpack) |
+| Lefthook | Git hooks (§3, §14 — never Husky) <!-- append the Lefthook install recipe from SKILL.md §14 --> |
+| Turbopack (built into Next.js); Vite or Bun build for any non-Next package | Build tool (§3, §14 — never Webpack) |
 
 ## WorkOS JWTs in non-TS services
 

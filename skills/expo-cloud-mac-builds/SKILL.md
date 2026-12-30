@@ -1,70 +1,62 @@
 ---
 name: expo-cloud-mac-builds
-description: Environment-level gotchas for building/testing an Expo + EAS app on a rented/cloud Mac and for EAS builds in general. Use when Metro is unreachable from a simulator behind cloud-Mac NAT, when eas credentials / Apple login fails as "wrong password" or hangs at PREPARE_CREDENTIALS, when eas-cli config introspection trips env validation, when EAS can't see .env.local vars, when the Xcode build dies in the Sentry upload phase, when a debug/dev APK won't run offline, or when brew-installed tools vanish from a Termius/SSH shell. Triggers: "metro not loading on simulator", "wrong apple password but it's correct", "eas build local fails credentials", "eas env push", "sentry build phase failing", "apk won't run without metro", "brew command not found over ssh".
+description: Environment-level failures when building or running an Expo + EAS app, especially on a rented/cloud Mac over SSH (Metro unreachable, Apple login or PREPARE_CREDENTIALS failures, brew missing) and in EAS builds generally (env vars missing or failing validation, Sentry upload phase, offline builds without Metro). Use when one of these looks like an app bug or a bad password.
 ---
 
-# Expo Cloud-Mac & EAS Build Gotchas
+# Expo on a cloud Mac, and EAS builds
 
-## Purpose
+These failures look like app bugs or wrong credentials but come from the host, the session type, or how eas-cli reads the project.
 
-Diagnose and fix environment-level failures that are specific to running Expo + EAS on a rented/cloud Mac (NAT, headless SSH, datacenter IP) and EAS builds in general — failures that look like app bugs but are actually host/credential/config-introspection artifacts.
+## Cloud Mac
 
-## Instructions
+**Simulator can't reach Metro** ("Could not connect to development server", bundle URL on a LAN IP). The Mac is behind NAT and Expo advertises its unreachable LAN IP. Start with:
 
-Each rule below is a one-line index. Read the linked reference only for the symptom you hit.
+```bash
+REACT_NATIVE_PACKAGER_HOSTNAME=127.0.0.1 npx expo start
+```
 
-- **Metro unreachable from simulator (cloud-Mac NAT):** set `REACT_NATIVE_PACKAGER_HOSTNAME=127.0.0.1`; `--localhost` binds IPv6 `[::1]` only. **Read:** `reference/metro-and-networking.md`
-- **"Wrong password" on Apple login / `eas credentials` from the Mac:** datacenter IP is blocked by Apple, disguised as a password error; run Apple-auth steps from a home IP, not the Mac. **Read:** `reference/apple-credentials-session.md`
-- **Cert import / `eas build --local` dies at PREPARE_CREDENTIALS over SSH:** SSH has no macOS keychain/security session; run in a GUI Terminal via AnyDesk/VNC. **Read:** `reference/apple-credentials-session.md`
-- **Env validation throws during `eas-cli` config introspection:** eas-cli reads app config WITHOUT loading `.env`; detect eas-cli and warn-not-throw. **Read:** `reference/eas-cli-config-introspection.md`
-- **EAS build can't see `.env.local` vars:** EAS copies the project respecting `.gitignore`, so `.env.local` is excluded; push via `eas env:push`, and EAS rejects empty-valued vars. **Read:** `reference/eas-env-and-gitignore.md`
-- **Xcode build fails in the `@sentry/react-native` upload phase:** no Sentry org/token makes the upload phase fail the build; set `SENTRY_DISABLE_AUTO_UPLOAD=true` in every EAS profile until a real Sentry project exists. **Read:** `reference/sentry-build-phase.md`
-- **Debug/dev build won't run offline, or iOS twin has no embedded bundle:** Android flavors + default `debuggableVariants` embed the JS bundle (runs offline); the iOS equivalent needs an EAS profile WITHOUT `developmentClient` to embed the bundle. **Read:** `reference/bundle-embedding-profiles.md`
-- **`brew`/brew-installed tools "command not found" in a Termius/SSH shell:** Homebrew installer needs `NONINTERACTIVE=1`; persist `eval "$(brew shellenv)"` to `~/.zprofile` or tools vanish from interactive shells. **Read:** `reference/mac-bootstrap.md`
+Not `--localhost`: on macOS it binds IPv6 `[::1]` only, and the React Native client connects over IPv4. Put the variable in the Mac's shell profile or the start script so every start inherits it. It serves only a simulator on the same Mac; a physical device needs `--tunnel` or a reachable host.
 
-## Cookbook
+**Apple says "wrong password" but it is right.** Apple blocks datacenter IP ranges and reports it as a password failure, so retyping never helps. Do every step that authenticates to Apple (Apple ID login, `eas credentials`, creating or fetching certs and profiles) from a machine on a home IP. The build on the Mac then uses the credentials stored in EAS and does not log in to Apple again.
 
-### Metro / Simulator Networking
-- **IF:** simulator/device can't reach Metro on a cloud Mac, or bundler URL points at an unreachable LAN IP
-- **THEN:** apply `reference/metro-and-networking.md` (set `REACT_NATIVE_PACKAGER_HOSTNAME`, never `--localhost`)
-- **EXAMPLES:** "metro not loading on simulator", "could not connect to development server", "bundler url is wrong on the cloud mac"
+**Cert import, `security`, or `eas build --local` fails over SSH, often at `PREPARE_CREDENTIALS`.** An SSH login has no unlocked login keychain and no Security Server session. Run these from a Terminal inside the Mac's desktop (AnyDesk, VNC, Screen Sharing). SSH is fine for editing, `expo start` and logs. This is independent of the IP block; you can hit both.
 
-### Apple Credentials / Headless Session
-- **IF:** Apple login reports a wrong password that is correct, OR `eas credentials` / `eas build --local` stalls or fails at PREPARE_CREDENTIALS / cert import over SSH
-- **THEN:** apply `reference/apple-credentials-session.md` (run Apple-auth from home IP; run credential/local-build steps in a GUI Terminal)
-- **EXAMPLES:** "wrong apple password but it's correct", "eas credentials fails on the rented mac", "eas build local hangs at prepare credentials", "cert import fails over ssh"
+**`brew`, `node`, `bun` or `watchman` not found in a Termius/SSH shell.** The installer only affects its own shell. Persist it with `echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile`. Unattended installs need `NONINTERACTIVE=1` on the installer, or it hangs on a keypress.
 
-### EAS-CLI Config Introspection
-- **IF:** `eas build` / `eas update` / any eas-cli invocation throws from env-validation code while reading app config
-- **THEN:** apply `reference/eas-cli-config-introspection.md` (detect eas-cli via `EXPO_NO_DOTENV` + argv, warn instead of throw)
-- **EXAMPLES:** "eas build fails on env validation", "missing env var during eas config read", "t3-env throws when eas-cli loads app.config"
+## EAS builds
 
-### EAS Environment Variables
-- **IF:** a var present in `.env.local` is undefined inside the EAS build, or `eas env:push` rejects a var
-- **THEN:** apply `reference/eas-env-and-gitignore.md` (push to EAS environments; remove/placeholder empty-valued vars)
-- **EXAMPLES:** "eas build env is empty", "env var missing in eas build", "eas env push rejected my variable"
+**Env validation (Zod, t3-env) throws while eas-cli reads `app.config.ts`** (`expo config --json exited with non-zero code: 1`). eas-cli evaluates the config without loading `.env*`, by two paths that identify themselves differently: a spawned `expo config` has `EXPO_NO_DOTENV` set; an in-process `@expo/config` read does not, and only `process.argv` gives it away. Checking the variable alone fixes `eas build` and still throws on `eas init`, so join the signals with OR, never AND:
 
-### Sentry Build Phase
-- **IF:** the Xcode/EAS build fails inside a Sentry / source-map upload run-script phase
-- **THEN:** apply `reference/sentry-build-phase.md` (set `SENTRY_DISABLE_AUTO_UPLOAD=true` in every EAS profile)
-- **EXAMPLES:** "sentry build phase failing", "source map upload failed the build", "react-native-xcode sentry script error"
+```ts
+const underEasCli =
+  !!process.env.EXPO_NO_DOTENV ||
+  (process.argv[1] ?? "")
+    .split(/[\\/]/)
+    .some((seg) => seg === "eas" || seg === "eas-cli");
+```
 
-### Bundle Embedding / Offline Builds
-- **IF:** a debug/dev build must run without Metro, or the iOS counterpart of an offline Android debug APK ships without a JS bundle
-- **THEN:** apply `reference/bundle-embedding-profiles.md` (Android flavor/debuggableVariants vs an iOS non-dev-client EAS profile)
-- **EXAMPLES:** "apk won't run without metro", "offline debug build", "ios build has no js bundle", "need a non-dev-client profile"
+When true, `console.warn` the issues instead of throwing; keep throwing everywhere else so a genuinely missing var fails loudly. Match whole path segments: `.includes("eas")` also matches `/Users/x/leasehold/`.
 
-### Mac Bootstrap
-- **IF:** setting up a fresh/cloud Mac headlessly, or brew-installed tools are missing in interactive (Termius/SSH) shells
-- **THEN:** apply `reference/mac-bootstrap.md` (`NONINTERACTIVE=1` installer; persist `brew shellenv` to `~/.zprofile`)
-- **EXAMPLES:** "brew command not found over ssh", "set up homebrew on the rented mac noninteractively", "node missing in termius shell"
+**A var from `.env.local` is undefined in the build.** EAS copies the project respecting `.gitignore`, so ignored env files never arrive. Keep the file ignored and push the vars to each EAS environment (`development`, `preview`, `production`) that a build profile uses:
 
-## Supporting Files
+```bash
+eas env:push --environment production --path .env.local
+eas env:create --environment production --name FOO --value "bar"
+```
 
-- `reference/metro-and-networking.md` — Metro hostname advertising under cloud-Mac NAT
-- `reference/apple-credentials-session.md` — datacenter-IP Apple block + headless-SSH keychain/security session
-- `reference/eas-cli-config-introspection.md` — env validation under eas-cli config reads (warn-not-throw + detection)
-- `reference/eas-env-and-gitignore.md` — `.gitignore`-excluded env files + `eas env:push` + empty-value rejection
-- `reference/sentry-build-phase.md` — disabling Sentry auto-upload in EAS profiles
-- `reference/bundle-embedding-profiles.md` — Android flavor/debuggableVariants vs iOS non-dev-client bundle embedding
-- `reference/mac-bootstrap.md` — Homebrew noninteractive install + persistent shellenv
+An empty `KEY=` line fails the push: remove it or give it a placeholder. Values are baked in at build time, so rebuild after a change.
+
+**The Xcode build dies in the `@sentry/react-native` upload phase** (`react-native-xcode.sh` wrapper, auth/org error). Without a Sentry org and token the upload step fails the whole build. Until a real Sentry project exists, set `"env": { "SENTRY_DISABLE_AUTO_UPLOAD": "true" }` in every `eas.json` profile, including new ones; one profile without it fails as soon as it reaches that phase.
+
+**A debug-like build that runs without Metro.**
+- Android: with product flavors and the default `debuggableVariants`, the debug APK silently embeds the JS bundle and already runs offline. To make a flavored debug variant use Metro, list it in `debuggableVariants`.
+- iOS: use an EAS profile that omits `developmentClient`. Omitting it gives a Release build with the bundle embedded; `developmentClient: true` is what makes a build expect Metro. There is no "embed" flag to add. Check `eas.json` for an existing `dev-standalone` profile before creating one:
+
+```json
+"dev-standalone": {
+  "distribution": "internal",
+  "channel": "development",
+  "environment": "development",
+  "env": { "APP_VARIANT": "dev", "SENTRY_DISABLE_AUTO_UPLOAD": "true" }
+}
+```

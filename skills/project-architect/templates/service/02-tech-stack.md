@@ -4,11 +4,7 @@ Archetype: **Specialist service**. Default language is Go. Python only with a §
 
 ## Language Decision
 
-| Step | Rule |
-|---|---|
-| 1 | Does the problem require a Python-only library (Whisper, Scrapy+Playwright, pdfplumber, PaddleOCR, spaCy, sentence-transformers, etc.)? → **Python** |
-| 2 | Otherwise → **Go** |
-| 3 | If just calling external APIs → **Go** (Python's ecosystem doesn't help; Go's footprint does) |
+Python only when the problem requires a Python-only library (§6 list). Otherwise Go, including when the service just calls external APIs: Python's ecosystem doesn't help there; Go's footprint does.
 
 Record the chosen language and its trigger:
 
@@ -17,7 +13,7 @@ Record the chosen language and its trigger:
 
 ## Service (Go default)
 
-Use this section if Go was picked. Delete if Python.
+<!-- Keep if Go was picked. Delete if Python. -->
 
 | Concern | Choice | Reason |
 |---|---|---|
@@ -31,7 +27,7 @@ Use this section if Go was picked. Delete if Python.
 
 ## Service (Python — only on §6 trigger)
 
-Use this section if Python was picked. Delete if Go.
+<!-- Keep if Python was picked. Delete if Go. -->
 
 | Concern | Choice | Reason |
 |---|---|---|

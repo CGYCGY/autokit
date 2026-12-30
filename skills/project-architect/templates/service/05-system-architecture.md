@@ -25,7 +25,7 @@ Pick one (§6):
 |---|---|
 | Sync HTTP from Convex action | Work < 30s |
 | Async job + callback (Convex enqueues, service processes, service POSTs to Convex HTTP action) | Work > 30s |
-| Direct from client with Convex-issued token | When bandwidth matters (large file upload to service) |
+| Direct from client with the user's WorkOS JWT, validated against the JWKS endpoint | When bandwidth matters (large file upload to service) |
 
 Chosen pattern: __
 
@@ -53,5 +53,5 @@ Internal calls authenticated via shared secret OR a WorkOS-issued JWT validated 
 | Concern | Choice |
 |---|---|
 | Logging | slog (Go) / structlog (Python) — JSON to stdout |
-| Metrics | (skip until justified per §14) |
-| Tracing | (skip until justified per §14) |
+| Metrics | (skip until justified per §1) |
+| Tracing | (skip until justified per §1) |

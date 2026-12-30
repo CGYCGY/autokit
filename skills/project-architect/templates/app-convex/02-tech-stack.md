@@ -1,6 +1,6 @@
 # Tech Stack
 
-Archetype: **App on Convex**. Picks below are defaults per stack-rules. Do not deviate unless a §10 red flag fires.
+Archetype: **App on Convex**. Picks below are defaults per the stack rules. Deviate only on a §10 red flag or a user override (§15).
 
 ## Application
 
@@ -8,7 +8,7 @@ Archetype: **App on Convex**. Picks below are defaults per stack-rules. Do not d
 |---|---|---|
 | Framework | Next.js 16+ (App Router) | §3 default for App archetype |
 | Language | TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`) | §3 |
-| Backend / DB / Realtime / File storage | Convex | §3 — single-vendor for App archetype |
+| Backend / DB / Realtime / File storage | Convex (Convex Cloud) | §3 — single-vendor for App archetype |
 | Auth | WorkOS (AuthKit) | §3 — unified sign-in across portfolio; Convex validates WorkOS JWTs via configured issuer |
 | Validation (inside Convex) | Convex validators (`v.*`) | §3 |
 | Validation (Next.js side) | Zod | §3 |
@@ -38,7 +38,7 @@ Archetype: **App on Convex**. Picks below are defaults per stack-rules. Do not d
 | Concern | Choice | Reason |
 |---|---|---|
 | Email (transactional) | Resend | §12 |
-| Payments | Paddle (Merchant of Record) | §11 — Stripe forbidden until MoR |
+| Payments | Paddle (Merchant of Record) | §11 — Stripe only with user approval and a tax solution |
 | Hosting | Self-hosted | §1 — no paid hosting unless approved |
 
 ## Tooling
@@ -50,5 +50,5 @@ Archetype: **App on Convex**. Picks below are defaults per stack-rules. Do not d
 | Vitest | Unit tests (§3) |
 | Playwright | E2E tests (§3) |
 | `@t3-oss/env-nextjs` + Zod | Env var validation (§3) |
-| Lefthook | Git hooks (§3, §14 — never Husky; install via root `postinstall: "GIT_CONFIG_GLOBAL=/dev/null lefthook install \|\| true"` with `no_auto_install: true` in `lefthook.yml`; never `lefthook install -f`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
-| Vite or Bun build | Build tool (§3, §14 — never Webpack) |
+| Lefthook | Git hooks (§3, §14 — never Husky) <!-- append the Lefthook install recipe from SKILL.md §14 --> |
+| Turbopack (built into Next.js); Vite or Bun build for any non-Next package | Build tool (§3, §14 — never Webpack) |

@@ -4,12 +4,7 @@
 <!-- What capability does this service provide that the prime stack (Convex / Next.js) cannot? -->
 
 ## Trigger Justification
-<!-- Specialist services require a §6 trigger. Pick one:
-     - Python-only library required (Whisper, Scrapy + Playwright, pdfplumber, PaddleOCR, spaCy, sentence-transformers, etc.)
-     - Go-only ecosystem required (specific blockchain SDK, CLI being wrapped)
-     - CPU-bound work exceeding Convex action limits (~10 min wall time, memory ceilings)
-     - High-throughput sustained connections beyond Convex (mass WebSocket fan-out, SSE at scale)
-     "Calls OpenAI/Anthropic/Replicate/Deepgram/ElevenLabs" is NOT a trigger — that belongs in a Convex action. -->
+<!-- Name the §6 trigger (SKILL.md) that fired and the concrete requirement behind it. Calling an external AI API is not a trigger. -->
 
 ## Calling Project(s)
 <!-- Which prime-stack project(s) call this service. -->

@@ -1,6 +1,6 @@
 # Content Model
 
-Astro Content Collections. Each collection has a Zod schema in `src/content/config.ts` and content files (MDX/Markdown) in `src/content/{collection}/`.
+Astro Content Collections. Each collection has a Zod schema in `src/content.config.ts` and content files (MDX/Markdown) in `src/content/{collection}/`.
 
 ## Collections Overview
 

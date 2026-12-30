@@ -7,7 +7,7 @@ Archetype: **Content site (Astro)**. Frontend-only — no backend in this repo. 
 | Concern | Choice | Reason |
 |---|---|---|
 | Framework | Astro v6+ | §5 default for Content archetype |
-| Language | TypeScript (`strict: true`) | §3 |
+| Language | TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`) | §3 |
 | Content | Astro Content Collections + MDX | §5 |
 | Styling | Tailwind CSS v4+ | §5 |
 | Components (interactive islands) | React | §5 |
@@ -30,7 +30,7 @@ Archetype: **Content site (Astro)**. Frontend-only — no backend in this repo. 
 | Biome | Linter + formatter (§14 — never ESLint+Prettier) |
 | Vitest | Unit tests where applicable |
 | Playwright | E2E for interactive islands |
-| Lefthook | Git hooks (§14; install via root `postinstall: "GIT_CONFIG_GLOBAL=/dev/null lefthook install \|\| true"` with `no_auto_install: true` in `lefthook.yml`; never `lefthook install -f`, never list `lefthook` in `trustedDependencies` — its own postinstall runs `lefthook install -f`, overwriting a global `core.hooksPath`) |
+| Lefthook | Git hooks (§14 — never Husky) <!-- append the Lefthook install recipe from SKILL.md §14 --> |
 
 ## Hard rule
 

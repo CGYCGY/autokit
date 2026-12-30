@@ -14,7 +14,8 @@ HTTP API exposed by Next.js route handlers. Consumed by the Next.js client and a
 
 | Header | Value | Required |
 |---|---|---|
-| Authorization | Bearer {token} | Yes (except auth endpoints) |
+| Cookie | WorkOS AuthKit session | Browser client (except auth endpoints) |
+| Authorization | Bearer {WorkOS JWT} | Sibling services, in place of the cookie |
 | Content-Type | application/json | Yes (POST/PUT/PATCH) |
 
 ## Status Codes
