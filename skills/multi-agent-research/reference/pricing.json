@@ -64,6 +64,15 @@
    "notes": "Rates fetched 2026-12-04. `deepseek-v4-flash` is a legacy alias: DeepSeek's current ID is `deepseek-flash` (DeepSeek-V4.1-Flash-1017), and requests under the old name are routed to it and billed at the Flash price. The key stays `deepseek-v4-flash` because that is the only DeepSeek Flash ID prime-agent's deepseek provider lists. The flat rates used for costing are the peak rates, so a run outside peak hours is over-estimated by up to 2x; everything outside the peak window is off-peak at half price. These rates are double the ones recorded on 2026-09-12 (0.15 / 0.003 / 0.6), so re-pricing an older run with this table overstates it. DeepSeek has no separate cache-write price. The per-message `cost` objects in prime-agent session logs are a stale flat local table, not API-reported cost, and are not used. Priced in USD.",
    "peak_window_utc": "01:00-04:00 and 06:00-10:00, Monday-Friday, excluding Chinese public holidays"
   },
+  "gemini-helium": {
+   "tool": "antigravity",
+   "input": 1.5,
+   "cache_write": 0.0,
+   "cache_read": 0.075,
+   "output": 7.5,
+   "source": "https://aistudio.google.com/docs/pricing",
+   "notes": "Gemini Helium paid tier, standard (non-batch) rates fetched 2026-12-31: input $1.50, implicit context-cache read $0.075, output $7.50 incl. thinking, the same as Gemini 4 Hydrogen, which it replaced as Antigravity's fast model. Implicit caching only, so cache_write is 0; the pricing page announces a cache-write charge of 1.25x input on Gemini 4 models from 2027-01-12, so re-check then. Notional only: Antigravity is subscription-billed."
+  },
   "gemini-4-hydrogen": {
    "tool": "antigravity",
    "input": 1.5,
@@ -71,7 +80,7 @@
    "cache_read": 0.075,
    "output": 7.5,
    "source": "https://aistudio.google.com/docs/pricing",
-   "notes": "Gemini 4 Hydrogen paid tier, standard (non-batch) rates fetched 2026-12-04: input $1.50, implicit context-cache read $0.075, output $7.50 incl. thinking. Replaced Gemini 3.8 Flash as Antigravity's fast model in November 2026. Implicit caching only, with no write or storage charge, so cache_write is 0. Notional only: Antigravity is subscription-billed."
+   "notes": "Kept for re-pricing runs made on this model. Gemini 4 Hydrogen paid tier, standard (non-batch) rates fetched 2026-12-04: input $1.50, implicit context-cache read $0.075, output $7.50 incl. thinking. Replaced Gemini 3.8 Flash as Antigravity's fast model in November 2026. Implicit caching only, with no write or storage charge, so cache_write is 0. Notional only: Antigravity is subscription-billed."
   },
   "gemini-3.8-flash": {
    "tool": "antigravity",

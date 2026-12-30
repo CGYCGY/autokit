@@ -43,7 +43,7 @@
     },
     "agy": {
       "kind": "agy",
-      "model": "gemini-4-hydrogen",
+      "model": "gemini-helium",
       "billing": "subscription",
       "args": [
         "--dangerously-skip-permissions",
