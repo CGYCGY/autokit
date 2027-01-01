@@ -8,12 +8,10 @@ disable-model-invocation: true
 ```
 route:
   (none)   orchestrate from this thread
-  <name>   workflows/<name>.md replaces Defaults; missing: stop
+  <name>   this skill's workflows/<name>.md replaces Defaults; missing: stop
 ```
 
 Carry out what we agreed; rejected options stay out.
-
-`workflows/` is in this skill's folder. `workflows/go.md`, if present, overrides Defaults.
 
 ## Defaults
 
@@ -26,3 +24,5 @@ Carry out what we agreed; rejected options stay out.
 - No force-push, no rewriting published history
 - "Done" from a subagent is a claim: see the proof on the integrated result before you report it
 - Final report: changed, passed, unverified, decisions, needs me
+
+This skill's `workflows/default.md`, if present, adds to Defaults and wins where they differ.
