@@ -1,0 +1,42 @@
+#!/bin/sh
+# Prints one workflow's rules with this machine's overrides already applied,
+# so the agent never reads a rule that was replaced.
+dir=$(CDPATH= cd -- "$(dirname -- "$0")/../workflows" && pwd) || exit 2
+name=${1:-default}
+case $name in ''|*[!a-z0-9-]*) echo "bad workflow name: $name"; exit 2 ;; esac
+
+preset=$dir/$name.md
+if [ ! -f "$preset" ]; then
+  echo "no workflow '$name' on this machine"
+  [ -f "$preset.example" ] && echo "an example exists: copy $preset.example to $preset to turn it on"
+  echo "available: $(ls "$dir" | sed -n '/\.override\.md$/d; s/\.md$//p' | tr '\n' ' ')"
+  exit 1
+fi
+override=$dir/$name.override.md
+[ -f "$override" ] || override=/dev/null
+
+awk -v over="$override" '
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+/^[ \t]*(#.*)?$/ { next }
+/^[+]?[a-z][a-z0-9-]*:/ {
+  add = sub(/^[+]/, "")
+  key = $0; sub(/:.*/, "", key)
+  text = $0; sub(/^[^:]*:/, "", text); text = trim(text)
+  cur = key
+  if (FILENAME != over) {
+    if (!(key in val)) order[++n] = key
+    val[key] = text
+    next
+  }
+  known = (key in val)
+  if (!known) order[++n] = key
+  if (add && known) warn[++w] = "+" key " is already in the preset; replaced it"
+  if (!add && !known) warn[++w] = key " matches no rule in the preset (renamed or removed?); added it anyway"
+  if (text == "" && known) gone[key] = 1; else { val[key] = text; delete gone[key] }
+  next
+}
+cur != "" { val[cur] = val[cur] " " trim($0) }
+END {
+  for (i = 1; i <= n; i++) if (!(order[i] in gone)) print "- " order[i] ": " val[order[i]]
+  for (i = 1; i <= w; i++) print "! override: " warn[i]
+}' "$preset" "$override"
