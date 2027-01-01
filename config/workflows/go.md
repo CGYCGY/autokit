@@ -1,0 +1,4 @@
+- Code in another repository: never from here, always its own thread there; keep going on the rest meanwhile
+- Handed this task by another thread: use subagents, open no threads, report what needs me or another system to that thread
+- Approved within scope: commits, pushes, merges into non-main branches, tickets, comments, cleanup deletions
+- Never: anything on `main`, messages to people (Slack included); skip and continue
