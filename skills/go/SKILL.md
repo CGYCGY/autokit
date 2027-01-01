@@ -13,7 +13,7 @@ route:
 
 Carry out what we agreed; rejected options stay out.
 
-Workflows: this skill's `workflows/`. `go.md` there: my preferences, above Defaults.
+`workflows/` is in this skill's folder. `workflows/go.md`, if present, overrides Defaults.
 
 ## Defaults
 
